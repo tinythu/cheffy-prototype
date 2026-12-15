@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheffy prototype</title>
+<meta name="claude:search" content="An interactive prototype of Cheffy, a voice-guided cooking assistant for older adults. A tablet-style screen runs a full cooking conversation: telling Cheffy what ingredients you have, choosing time and difficulty, picking from matched recipes, then a walkthrough with preheat checks, timers started after confirmation, flip reminders, burner-off checks and a final stove check. A side test console lets you type or speak user lines, mute the voice, speed up timers and read the transcript and session state.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#2b0a4f;--ink:#f4eefc;--soft:#c9b8e6;--panel:#3a1667;--line:#56308a;--scr:light-dark(#ffffff,#140b22);--sink:light-dark(#160b26,#f6f1ff);--smute:light-dark(#5b4d70,#b9abd0);--brand:#5b1fa8;--brand2:light-dark(#efe7fb,#2a1748);--yel:#ffd23f;--hot:#e8401c;--ok:#13804a;--ts:1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+h1,h2,h3{line-height:1.08;margin:0}[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:22px 0 10px}
+header h1{font-size:clamp(30px,4vw,44px)}
+header p{margin:4px 0 0;color:var(--soft);max-width:66ch}
+.rail{position:relative;display:flex;gap:6px;overflow-x:auto;padding:14px 0 16px;scrollbar-width:thin}
+.rail span{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);color:var(--soft);font-size:14px;white-space:nowrap}
+.rail span.on{background:var(--yel);color:#1d1030;border-color:var(--yel);font-weight:700}
+.rail i{flex:none;align-self:center;color:var(--line);font-style:normal}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Cheffy prototype</h1>
+    <p>Tell Cheffy what you have, how much time you have and how hard it should be. Cheffy suggests recipes and walks you through, checking the stove along the way. It never moves on by itself, and silence confirms nothing.</p>
+  </div>
+  <div class="wrap"><nav class="rail" id="rail" aria-label="Conversation states"></nav></div>
+</header>
+
+<style>
+main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;padding-bottom:40px;align-items:start}
+@media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
+.dev{background:#0f0819;border-radius:30px;padding:16px;box-shadow:0 20px 50px #0007}
+.scr{background:var(--scr);color:var(--sink);border-radius:18px;min-height:620px;display:flex;flex-direction:column;overflow:hidden;position:relative;font-size:calc(18px*var(--ts))}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--brand2);flex-wrap:wrap}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px;flex:none;position:relative}
+.logo.talk::after{content:"";position:absolute;inset:-5px;border-radius:15px;border:3px solid var(--brand);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.2;transform:scale(1.08)}}
+.top .rn{font-weight:700;flex:1}
+.top .rn small{display:block;font-weight:400;color:var(--smute);font-size:.8em}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.85em;border:2px solid transparent}
+.heat-on{background:#fde3dc;color:#9a2207;border-color:var(--hot)}
+.heat-off{background:var(--brand2);color:var(--smute)}
+.pausebtn{min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--sink);background:transparent;color:var(--sink);font-weight:700}
+.timers{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0}
+.tm{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:var(--brand2);font-weight:700}
+.tm b{font-size:1.5em;font-variant-numeric:tabular-nums}
+.tm small{font-weight:400;color:var(--smute)}
+.tm.done{background:var(--yel);color:#1d1030}
+.body{flex:1;padding:22px 22px 10px;display:flex;flex-direction:column;gap:14px}
+.kick{color:var(--brand);font-weight:700;font-size:.95em}
+:root[data-theme=dark] .kick{color:#c9a8ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kick{color:#c9a8ff}}
+.big{font-size:calc(clamp(28px,3.6vw,42px)*var(--ts));font-weight:700;line-height:1.15}
+.more{font-size:1.05em;background:var(--brand2);border-radius:14px;padding:12px 16px}
+.more.chk{border-left:6px solid var(--ok)}
+.ask{font-size:1.3em;font-weight:700;border:3px solid var(--brand);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.ask.s{border-color:var(--hot)}
+.ask::before{content:"?";flex:none;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center}
+.ask.s::before{content:"!";background:var(--hot)}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cat button{min-height:56px;border-radius:14px;border:2px solid var(--brand2);background:var(--scr);color:var(--sink);font-weight:700;text-align:left;padding:8px 14px;display:flex;align-items:center;gap:8px}
+.cat button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.cat button[aria-pressed=true]::before{content:"✓"}
+.ings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 14px}
+.ings li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--brand2)}
+.ings .q{font-weight:700;min-width:5.6em}
+.ings .st{margin-left:auto;font-size:.8em;color:var(--smute);white-space:nowrap}
+.ings .st.m{color:var(--hot);font-weight:700}
+.note{display:flex;gap:10px;padding:10px 14px;border-radius:12px;background:#fde3dc;color:#7a1b05;font-weight:700}
+.tip{font-size:.85em;color:var(--smute)}
+.cap{margin:0 16px;padding:10px 14px;border-radius:14px;background:var(--brand);color:#fff;display:flex;gap:10px;align-items:flex-start}
+.cap .w{font-weight:700;flex:none}
+.heard{padding:6px 18px 0;color:var(--smute);font-size:.85em;min-height:1.6em}
+.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 16px 16px}
+.ch button{min-height:68px;border-radius:16px;border:2px solid var(--brand);background:var(--scr);color:var(--sink);font-weight:700;font-size:1.02em;padding:8px 12px;line-height:1.2}
+.ch button.p{background:var(--brand);color:#fff}
+.ch button.s{border-color:var(--hot)}
+.ch button.p.s{background:var(--hot);border-color:var(--hot)}
+.ch button small{display:block;font-weight:400;font-size:.8em;opacity:.8}
+.mic{display:flex;justify-content:center;padding:0 16px 16px}
+.mic button{min-height:56px;padding:0 26px;border-radius:999px;border:0;background:#160b26;color:#fff;font-weight:700;display:flex;gap:10px;align-items:center}
+:root[data-theme=dark] .mic button{background:#f6f1ff;color:#160b26}
+.mic button.on{background:var(--hot);color:#fff}
+.mic button svg{width:22px;height:22px}
+.alert{position:absolute;inset:auto 12px 12px 12px;background:var(--yel);color:#1d1030;border-radius:18px;padding:18px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px #0006;flex-wrap:wrap;animation:pulse 1.4s 3}
+.alert.show{display:flex}
+.alert .at{flex:1;font-size:1.5em;font-weight:700;line-height:1.1;min-width:200px}
+.alert .at small{display:block;font-size:.6em;margin-top:4px}
+.alert button{min-height:64px;padding:0 26px;border-radius:14px;border:0;background:#1d1030;color:#fff;font-weight:700;font-size:1.05em}
+.rcp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.rcp button{border-radius:18px;border:2px solid var(--brand);background:var(--brand2);color:var(--sink);text-align:left;padding:16px;min-height:170px;display:flex;flex-direction:column;gap:6px}
+.rcp button svg{width:64px;height:48px}
+.rcp b{font-size:1.2em;line-height:1.15}
+.rcp span{color:var(--smute)}
+.rcp em{font-style:normal;font-weight:700;color:var(--ok)}
+.rcp em.m{color:var(--hot)}
+.pv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.pv div{background:var(--brand2);border-radius:14px;padding:10px 14px}
+.pv b{display:block;font-size:1.4em}
+</style>
+<main class="wrap">
+  <section class="dev" aria-label="Cheffy tablet">
+    <div class="scr" id="scr">
+      <div class="top">
+        <div class="logo" id="logo" aria-hidden="true">C</div>
+        <div class="rn" id="rn">Cheffy<small>Your cooking companion</small></div>
+        <span class="chip heat-off" id="heat">Stove off</span>
+        <button class="pausebtn" id="pauseBtn" hidden>Pause</button>
+      </div>
+      <div class="timers" id="timers"></div>
+      <div class="body" id="body"></div>
+      <div class="heard" id="heard"></div>
+      <div class="cap" id="cap" aria-live="polite"><span class="w">Cheffy:</span><span id="capt"></span></div>
+      <div class="ch" id="ch"></div>
+      <div class="mic"><button id="mic" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Tap and speak</span></button></div>
+      <div class="alert" id="alert" role="alert"><div class="at" id="alertT"></div><button id="alertOk">Got it</button></div>
+    </div>
+  </section>
+
+<style>
+.con{background:var(--panel);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.con h2{font-size:24px}
+.con h3{font-size:16px;color:var(--soft);font-weight:700;margin-bottom:6px}
+.say{display:flex;gap:8px}
+.say input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#24093f;color:var(--ink)}
+.say button,.tg button,.row button{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:#24093f;color:var(--ink);font-weight:700}
+.say button.p{background:var(--yel);color:#1d1030;border-color:var(--yel)}
+.try{display:flex;flex-wrap:wrap;gap:6px}
+.try button{border:1px dashed var(--soft);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:38px;font-size:15px}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.tg button{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:400}
+.tg button b{color:var(--yel)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.log{max-height:320px;overflow:auto;background:#24093f;border-radius:12px;padding:10px;font-size:15px;display:flex;flex-direction:column;gap:6px}
+.log div{padding:6px 10px;border-radius:10px;max-width:92%}
+.log .u{align-self:flex-end;background:var(--yel);color:#1d1030}
+.log .c{background:var(--brand);color:#fff}
+.log small{display:block;font-size:12px;opacity:.75}
+details pre{background:#24093f;border-radius:12px;padding:10px;font-size:13px;overflow:auto;max-height:260px;margin:8px 0 0}
+details summary{cursor:pointer;font-weight:700;color:var(--soft)}
+.hint{font-size:14px;color:var(--soft);margin:0}
+</style>
+  <aside class="con" aria-label="Test console">
+    <h2>Test console</h2>
+    <div>
+      <h3>Say something as the user</h3>
+      <form class="say" id="sayF"><input id="sayI" placeholder="e.g. I have chicken, potatoes and eggs" autocomplete="off"><button class="p">Send</button></form>
+      <p class="hint" id="voiceNote" style="margin-top:6px"></p>
+    </div>
+    <div>
+      <h3>Try saying</h3>
+      <div class="try" id="try"></div>
+    </div>
+    <div>
+      <h3>Scenario settings</h3>
+      <div class="tg">
+        <button id="tVoice">Cheffy's voice <b>On</b></button>
+        <button id="tSize">Text size <b>Large</b></button>
+        <button id="tSpeed">Timers <b>20× faster</b></button>
+        <button id="tLLM">Claude intent check <b>On</b></button>
+      </div>
+      <p class="hint" style="margin-top:6px">Turn the voice off to test Erik's loud-fan kitchen with visual cues only. Extra-large text is for Martha.</p>
+    </div>
+    <div class="row">
+      <button id="interrupt">Simulate doorbell (Lin)</button>
+      <button id="reset">Reset session</button>
+    </div>
+    <div>
+      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Transcript</h3><button id="copy">Copy transcript</button></div>
+      <div class="log" id="log" style="margin-top:8px"></div>
+    </div>
+    <details><summary>Session state (JSON)</summary><pre id="json"></pre></details>
+    <p class="hint">Recipes are sample content written for this prototype; review them before testing with users. Emergency number shown is 112 (Finland).</p>
+  </aside>
+</main>
+
+<script>
+{
+/* ---------- data ---------- */
+const CAT={chicken:['Chicken',['chicken']],potato:['Potatoes',['potato','potatoe']],onion:['Onion',['onion']],egg:['Eggs',['egg']],salmon:['Salmon',['salmon','fish']],rice:['Rice',['rice']],carrot:['Carrots',['carrot']],soy:['Soy sauce',['soy']],bread:['Bread',['bread','toast']],butter:['Butter',['butter']],milk:['Milk',['milk']],cream:['Cream',['cream']],cheese:['Cheese',['cheese']],dill:['Dill',['dill']],stock:['Stock cube',['stock','cube','bouillon']],paprika:['Paprika',['paprika']],lemon:['Lemon',['lemon']]};
+const STAPLE={oil:['Oil',['oil']],salt:['Salt and pepper',['salt','pepper']],water:['Water',['water']]};
+const NAME=id=>(CAT[id]||STAPLE[id])[0];
+const LV=['','Easy','Medium','Hard'];
+const RECIPES={
+ panchicken:{name:'Pan-fried chicken',serves:1,mins:25,lvl:1,icon:'pan',kw:['pan','fried','breast'],
+  ings:[['chicken','1 breast','one chicken breast'],['oil','1 tbsp','one tablespoon of oil'],['salt','a pinch','a pinch of salt and pepper'],['lemon','½','half a lemon',1]],
+  safety:['Uses the front burner for about 15 minutes.','Hot oil can splash: keep your hand back when the chicken goes in.'],
+  steps:[
+   {b:'Pat the chicken dry and sprinkle it with salt and pepper.',m:'Use a paper towel to dry the chicken so it does not splash in the pan. Then season both sides.',c:'both sides are dry and seasoned',done:'seasoned the chicken'},
+   {b:'Put 1 tablespoon of oil in a frying pan. Turn the front burner to medium.',m:'Use a pan with a flat bottom. Turn the front burner knob to medium and let the pan heat up.',c:'the oil looks thin and shimmers',heat:'Medium heat.',on:'Front burner',done:'started heating the pan'},
+   {pre:'Is the pan hot? A drop of water should sizzle.',preHow:'It usually takes about 2 minutes after you turn the burner on.',b:'Put the chicken in the pan, away from you.',m:'Lower the chicken in, laying it away from you so the oil does not splash towards you.',c:'the underside is golden brown',heat:'Medium heat.',t:{n:'Chicken',m:12,ask:'Did you put in the chicken?',wait:'Okay. Tell me when the chicken is in.',flip:{at:6,say:'Flip the chicken now.'},end:'Check the chicken.'},done:'put the chicken in the pan'},
+   {b:'Cut into the thickest part to check it is cooked.',m:'Use a knife to cut into the middle of the thickest part. It must be white all the way through, with no pink.',c:'the inside is white, with no pink',done:'checked the chicken'},
+   {b:'Turn off the front burner. Let the chicken rest for 2 minutes.',m:'Turn the knob all the way to off. Move the pan to a cool burner. Squeeze some lemon over the chicken if you like.',c:'the burner knob points to off',off:['Front burner'],done:'turned off the front burner'}]},
+ eggs:{name:'Scrambled eggs on toast',serves:1,mins:10,lvl:1,icon:'toast',kw:['scrambled','toast'],
+  ings:[['egg','2','two eggs'],['butter','1 tsp','one teaspoon of butter'],['bread','1 slice','one slice of bread'],['milk','1 tbsp','one tablespoon of milk',1],['salt','a pinch','a pinch of salt']],
+  safety:['Uses the front burner for about 4 minutes.','Keep the heat low so the butter does not burn.'],
+  steps:[
+   {b:'Put the bread in the toaster.',m:'Put one slice of bread in the toaster and push the lever down. It pops up when it is ready.',c:'the bread is in the toaster',done:'put the bread in the toaster'},
+   {b:'Crack the eggs into a bowl. Add the milk and whisk.',m:'Crack two eggs into a bowl. Add one tablespoon of milk and a pinch of salt. Beat with a fork until it is all one yellow colour.',c:'the mixture is all one yellow colour',done:'whisked the eggs'},
+   {b:'Melt the butter in a small pan. Turn the front burner to low.',m:'Put a teaspoon of butter in a small pan and turn the front burner to low.',c:'the butter has melted and is gently bubbling',heat:'Low heat.',on:'Front burner',done:'melted the butter'},
+   {pre:'Has the butter melted?',preHow:'It should be liquid and gently bubbling, not brown.',b:'Pour in the eggs. Stir slowly.',m:'Pour the eggs into the pan. Stir slowly with a spatula, pushing from the edges to the middle.',c:'the eggs are soft and just set',heat:'Low heat.',t:{n:'Eggs',m:3,ask:'Are the eggs in the pan?',wait:'Okay. Tell me when the eggs are in.',end:'Check the eggs are just set.'},done:'cooked the eggs'},
+   {b:'Turn off the front burner. Spoon the eggs onto the toast.',m:'Turn the knob all the way to off. Then spoon the eggs onto your toast.',c:'the burner knob points to off',off:['Front burner'],done:'turned off the burner and served the eggs'}]},
+ frittata:{name:'Potato & onion frittata',serves:2,mins:30,lvl:2,icon:'pan',kw:['frittata','omelette','tortilla'],
+  ings:[['potato','300 g','300 grams of potatoes'],['onion','1','one onion'],['egg','4','four eggs'],['oil','2 tbsp','two tablespoons of oil'],['cheese','1 handful','a handful of grated cheese',1],['salt','a pinch','a pinch of salt']],
+  safety:['Uses the front burner for about 20 minutes.','Use a lid and an oven glove for the hot pan handle.'],
+  steps:[
+   {b:'Slice the potatoes thinly and chop the onion.',m:'Peel the potatoes and cut them into thin slices, about as thick as a coin. Chop the onion into small pieces.',c:'the potatoes are in thin slices',done:'sliced the potatoes and onion'},
+   {b:'Put 2 tablespoons of oil in a frying pan. Turn the front burner to medium.',m:'Use a non-stick pan if you have one. Turn the front burner knob to medium.',c:'the oil shimmers',heat:'Medium heat.',on:'Front burner',done:'started heating the pan'},
+   {pre:'Is the pan hot? A slice of potato should sizzle.',preHow:'It usually takes about 2 minutes after you turn the burner on.',b:'Add the potatoes and onion. Cook until soft.',m:'Spread the potatoes and onion in the pan. Stir now and then so they do not stick.',c:'a fork goes easily into the potatoes',heat:'Medium heat.',t:{n:'Potato',m:10,ask:'Are the potatoes and onion in the pan?',wait:'Okay. Tell me when they are in.',flip:{at:5,say:'Give the potatoes a stir and turn them over.'},end:'Check the potatoes are soft.'},done:'cooked the potatoes and onion'},
+   {b:'Beat the eggs in a bowl with a pinch of salt and the cheese.',m:'Crack four eggs into a bowl, add a pinch of salt and a handful of cheese, and beat with a fork.',c:'the eggs are well mixed',done:'beat the eggs'},
+   {b:'Turn the burner to low. Pour in the eggs and put on a lid.',m:'Turn the front burner down to low. Pour the eggs evenly over the potatoes and cover with a lid.',c:'the top is set and no longer runny',heat:'Low heat.',t:{n:'Egg',m:8,ask:'Are the eggs in, with the lid on?',wait:'Okay. Tell me when the lid is on.',end:'Check the top is set.'},done:'cooked the eggs'},
+   {b:'Turn off the front burner. Slide the frittata onto a plate.',m:'Turn the knob all the way to off. Use an oven glove on the handle and slide the frittata onto a plate.',c:'the burner knob points to off',off:['Front burner'],done:'turned off the burner'}]},
+ soup:{name:'Salmon soup',serves:2,mins:35,lvl:2,icon:'pot',kw:['salmon','soup','fish'],
+  ings:[['onion','1','one onion'],['butter','1 tbsp','one tablespoon of butter'],['potato','400 g','400 grams of potatoes'],['water','600 ml','600 millilitres of water'],['stock','1','one stock cube'],['salmon','250 g','250 grams of salmon, without skin'],['cream','100 ml','100 millilitres of cream',1],['dill','1 handful','a handful of dill',1],['salt','to taste','salt and pepper to taste']],
+  safety:['Uses the front burner for about 25 minutes.','Hot liquid: turn pan handles inward.'],
+  steps:[
+   {b:'Chop the onion and potatoes.',m:'Peel the onion and cut it into small pieces. Peel the potatoes and cut them into cubes about the size of a dice.',c:'the potatoes are in small cubes',done:'chopped the onion and potatoes'},
+   {b:'Melt the butter in a pot. Turn the front burner to medium.',m:'Put one tablespoon of butter in a pot and turn the front burner knob to medium.',c:'the butter has melted',heat:'Medium heat.',on:'Front burner',done:'melted the butter'},
+   {pre:'Has the butter melted?',preHow:'It should be liquid and gently bubbling.',b:'Add the onion and stir now and then.',m:'Add the chopped onion and stir every minute or so.',c:'the onion is soft and see-through',heat:'Medium heat.',t:{n:'Onion',m:3,ask:'Is the onion in the pot?',wait:'Okay. Tell me when the onion is in.',end:'Check the onion is soft.'},done:'softened the onion'},
+   {b:'Add the water, potatoes and stock cube. Simmer gently.',m:'Pour in 600 millilitres of water, add the potatoes and crumble in the stock cube. When it bubbles, turn the heat down.',c:'a fork goes easily into a potato',heat:'Low heat.',t:{n:'Potato',m:10,ask:'Are the potatoes and water in the pot?',wait:'Okay. Tell me when they are in.',flip:{at:5,say:'Give the soup a stir.'},end:'Check the potatoes are soft.'},done:'simmered the potatoes'},
+   {b:'Add the salmon and cream. Simmer gently.',m:'Cut the salmon into large cubes and lower them in with a spoon so the soup does not splash. Pour in the cream.',c:'the salmon is pale pink all the way through',heat:'Low heat.',t:{n:'Salmon',m:5,ask:'Is the salmon in?',wait:'Okay. Tell me when the salmon is in.',end:'Check the salmon is cooked.'},done:'cooked the salmon'},
+   {b:'Turn off the front burner. Stir in the dill, salt and pepper.',m:'Turn the knob all the way to off, then season the soup.',c:'the burner knob points to off',off:['Front burner'],done:'turned off the burner'}]},
+ bake:{name:'Chicken & potato bake',serves:2,mins:55,lvl:2,icon:'oven',kw:['bake','oven','tray','roast'],
+  ings:[['chicken','2 breasts','two chicken breasts'],['potato','500 g','500 grams of potatoes'],['onion','1','one onion'],['oil','2 tbsp','two tablespoons of oil'],['paprika','1 tsp','one teaspoon of paprika',1],['salt','a pinch','salt and pepper']],
+  safety:['Uses the oven at 200 °C for about 40 minutes.','Use oven gloves for the hot tray.'],
+  steps:[
+   {b:'Turn the oven on to 200 degrees.',m:'Turn the oven dial to 200 °C, or 180 °C for a fan oven. It takes about 10 minutes to heat up, so we prepare the food meanwhile.',c:'the oven light is on',on:'Oven',done:'turned on the oven'},
+   {b:'Cut the potatoes and onion into chunks.',m:'Cut the potatoes into bite-size chunks, and the onion into wedges.',c:'the potatoes are in bite-size chunks',done:'cut the vegetables'},
+   {b:'Put the chicken, potatoes and onion on a tray. Add the oil, salt and paprika, and mix.',m:'Spread everything in one layer on a baking tray. Pour over the oil, sprinkle the salt, pepper and paprika, and mix with your hands or a spoon.',c:'everything is coated in oil',done:'filled the tray'},
+   {pre:'Is the oven hot? On most ovens, the light goes off when it is ready.',preHow:'If you are not sure, wait until 10 minutes have passed since you turned it on.',b:'Put the tray in the oven, on the middle shelf.',m:'Put on oven gloves. Slide the tray onto the middle shelf and close the door.',c:'the chicken is white all the way through',heat:'200 °C.',t:{n:'Bake',m:40,ask:'Is the tray in the oven?',wait:'Okay. Tell me when the tray is in.',flip:{at:20,say:'Halfway there. With oven gloves on, turn the potatoes over.'},end:'Take the tray out and check the chicken.'},done:'put the tray in the oven'},
+   {b:'With oven gloves on, take the tray out. Check the chicken.',m:'Put the tray on a heat-proof surface. Cut the thickest piece of chicken. It must be white inside with no pink.',c:'the chicken is white inside, with no pink',done:'checked the chicken'},
+   {b:'Turn off the oven.',m:'Turn the oven dial all the way to off.',c:'the oven dial points to off',off:['Oven'],done:'turned off the oven'}]},
+ stirfry:{name:'Chicken stir-fry with rice',serves:2,mins:40,lvl:3,icon:'wok',kw:['stir','fry','rice','wok'],
+  ings:[['rice','150 g','150 grams of rice'],['chicken','2 breasts','two chicken breasts'],['onion','1','one onion'],['carrot','2','two carrots'],['soy','2 tbsp','two tablespoons of soy sauce'],['oil','1 tbsp','one tablespoon of oil'],['water','300 ml','300 millilitres of water']],
+  safety:['Uses two burners at once for about 25 minutes.','High heat: stay at the stove while the chicken cooks.'],
+  steps:[
+   {b:'Rinse the rice. Put it in a pot with 300 ml of water. Turn the back burner to high.',m:'Rinse the rice in a sieve under the tap. Put it in a pot with 300 millilitres of water, on the back burner on high.',c:'the water is starting to bubble',heat:'High heat.',on:'Back burner',done:'started the rice'},
+   {pre:'Is the water boiling? You should see big bubbles.',preHow:'It usually takes about 5 minutes.',b:'Turn the back burner to low and put a lid on the rice.',m:'Turn the back burner down to low and cover the pot. Do not lift the lid while it cooks.',c:'the water is gone and the rice is soft',heat:'Low heat.',t:{n:'Rice',m:15,ask:'Is the lid on the rice?',wait:'Okay. Tell me when the lid is on.',end:'Turn the back burner off and leave the lid on.'},done:'put the rice on to simmer'},
+   {b:'Slice the chicken into strips. Slice the onion and carrots.',m:'Cut the chicken into thin strips. Slice the onion and the carrots thinly so they cook quickly.',c:'everything is sliced',done:'sliced the chicken and vegetables'},
+   {b:'Put 1 tablespoon of oil in a frying pan. Turn the front burner to high.',m:'Use a large frying pan or a wok on the front burner, on high.',c:'the oil shimmers',heat:'High heat.',on:'Front burner',done:'started heating the pan'},
+   {pre:'Is the pan hot? A drop of water should sizzle at once.',preHow:'It takes about 2 minutes. If the oil smokes a lot, turn the heat down.',b:'Add the chicken and stir often.',m:'Add the chicken strips and stir them around every 30 seconds or so.',c:'the chicken is white inside',heat:'High heat.',t:{n:'Chicken',m:6,ask:'Did you put in the chicken?',wait:'Okay. Tell me when the chicken is in.',flip:{at:3,say:'Turn the chicken pieces over now.'},end:'Check the chicken is white inside.'},done:'cooked the chicken'},
+   {b:'Add the onion, carrots and soy sauce. Stir.',m:'Add the vegetables and soy sauce and keep stirring.',c:'the carrots are just soft',heat:'High heat.',t:{n:'Vegetable',m:3,ask:'Are the vegetables in?',wait:'Okay. Tell me when they are in.',end:'Check the carrots are soft.'},done:'cooked the vegetables'},
+   {b:'Turn off both burners.',m:'Turn the front burner and the back burner knobs all the way to off.',c:'both knobs point to off',off:['Front burner','Back burner'],done:'turned off both burners'},
+   {b:'Serve the stir-fry on the rice.',m:'Fluff the rice with a fork and spoon the stir-fry over it.',c:'it is on the plates',done:'served the food'}]}
+};
+for(const r of Object.values(RECIPES))r.used=[...new Set(r.steps.filter(s=>s.on).map(s=>s.on))];
+const ICON={
+ pot:'<svg viewBox="0 0 64 48"><path d="M6 22h52l-5 18a6 6 0 0 1-6 4H17a6 6 0 0 1-6-4z" fill="#5b1fa8"/><ellipse cx="32" cy="22" rx="26" ry="5" fill="#f6a58a"/><path d="M22 14c0-4 4-4 4-8M32 14c0-4 4-4 4-8M42 14c0-4 4-4 4-8" stroke="#b9abd0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+ pan:'<svg viewBox="0 0 64 48"><ellipse cx="26" cy="30" rx="22" ry="11" fill="#2a1748"/><ellipse cx="26" cy="28" rx="18" ry="8" fill="#ffd23f"/><ellipse cx="22" cy="27" rx="7" ry="4" fill="#e7a24a"/><rect x="46" y="25" width="17" height="5" rx="2.5" fill="#5b1fa8"/></svg>',
+ wok:'<svg viewBox="0 0 64 48"><path d="M4 24h48a24 18 0 0 1-48 0z" fill="#2a1748"/><circle cx="18" cy="22" r="4" fill="#f39c3d"/><circle cx="30" cy="21" r="4" fill="#f6efe0"/><circle cx="40" cy="23" r="3.5" fill="#f39c3d"/><rect x="50" y="20" width="13" height="5" rx="2.5" fill="#5b1fa8"/></svg>',
+ oven:'<svg viewBox="0 0 64 48"><rect x="8" y="4" width="48" height="42" rx="5" fill="#5b1fa8"/><rect x="14" y="14" width="36" height="24" rx="3" fill="#ffd23f"/><rect x="18" y="26" width="28" height="6" rx="2" fill="#e7a24a"/><circle cx="18" cy="9" r="2" fill="#fff"/><circle cx="26" cy="9" r="2" fill="#fff"/></svg>',
+ toast:'<svg viewBox="0 0 64 48"><rect x="6" y="18" width="52" height="24" rx="6" fill="#d79b55"/><rect x="10" y="22" width="44" height="16" rx="4" fill="#f3d3a0"/><path d="M14 22c4-8 10-4 14-8s12 0 16 2 8 0 8 6z" fill="#ffd23f"/></svg>'};
+const RAIL=[['welcome','Start'],['pantry','Ingredients'],['time level','Time & level'],['suggest','Recipe ideas'],['preview','Preview'],['step','Walkthrough'],['safety paused','Pause check'],['recap','Recap'],['finish','Final stove check'],['done','Done']];
+
+/* ---------- state ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const join=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const fresh=()=>({state:'welcome',phase:'do',have:[],any:false,mins:null,lvl:null,sugg:[],recipe:null,step:0,lastConfirmed:-1,preOk:[],heat:[],pausedOff:[],timers:[],help:0,pending:null,alert:null,lastSafety:null,helpShown:false,canResume:false,heard:'',caption:'',log:[]});
+const prefs={voice:true,size:1,speed:20,llm:true};
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem('cheffy-session2')||'null');if(s&&s.recipe&&RECIPES[s.recipe]&&['step','safety','paused','recap'].includes(s.state)){S={...fresh(),...s,state:'welcome',canResume:true,pending:null,alert:null}}}catch(e){}
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('cheffy-prefs2')||'{}'))}catch(e){}
+let tts=null,dict=null,sample=null,listening=false,actx=null,lastSpoken='';
+const R=()=>RECIPES[S.recipe];
+const ST=()=>R()&&R().steps[S.step];
+function save(){try{const {log,...rest}=S;localStorage.setItem('cheffy-session2',JSON.stringify(rest));localStorage.setItem('cheffy-prefs2',JSON.stringify(prefs))}catch(e){}}
+function log(who,text,meta){S.log.push({who,text,meta:meta||'',at:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})});renderLog()}
+
+/* ---------- output ---------- */
+function say(text){S.caption=text;lastSpoken=text;log('c',text);render();speak(text)}
+function speak(text){
+ if(!prefs.voice)return;
+ if(listening&&dict){dict.stop().catch(()=>{})}
+ if(tts){tts.speak(text,{voice:'airy',rate:.92,language:'en'}).catch(()=>{});return}
+ try{const u=new SpeechSynthesisUtterance(text);u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/en/i.test(v.lang)&&/female|samantha|zira|jenny|aria|serena|karen|moira/i.test(v.name));if(v)u.voice=v;speechSynthesis.cancel();u.onstart=()=>$('logo').classList.add('talk');u.onend=()=>$('logo').classList.remove('talk');speechSynthesis.speak(u)}catch(e){}
+}
+function stopSpeak(){try{tts?tts.stop():speechSynthesis.cancel()}catch(e){}}
+function chime(){try{actx=actx||new AudioContext();const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.25,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+.5);o.connect(g).connect(actx.destination);o.start(t+i*.22);o.stop(t+i*.22+.55)})}catch(e){}}
+
+/* ---------- understanding ---------- */
+const NEG=new Set(['no','not',"don't",'dont','without','remove','except',"haven't",'havent','out','ran','none','never']);
+function catScan(t){
+ const w=t.trim().split(' '),add=[],rem=[];
+ for(const id of Object.keys(CAT)){
+  const ix=w.findIndex(x=>CAT[id][1].some(k=>x.startsWith(k)));
+  if(ix<0)continue;
+  (w.slice(Math.max(0,ix-3),ix).some(x=>NEG.has(x))?rem:add).push(id);
+ }
+ return{add,rem};
+}
+function ingId(t){const all={...CAT,...STAPLE};return Object.keys(all).find(id=>all[id][1].some(k=>t.includes(k)))||null}
+const NUM={five:5,ten:10,fifteen:15,twenty:20,'twenty five':25,thirty:30,forty:40,'forty five':45,fifty:50,sixty:60,ninety:90};
+function parseMins(t){
+ if(/ (hour and a half|an hour and half|one and a half hours?) /.test(t))return 90;
+ if(/ (half an hour|half hour) /.test(t))return 30;
+ if(/ quarter /.test(t))return 15;
+ if(/ (no rush|no hurry|plenty|all day|lots of time|all afternoon|all the time) /.test(t))return 999;
+ if(/ (two|2) hours /.test(t))return 120;
+ const d=t.match(/ (\d+) ?(hours?|hrs?|h|minutes?|mins?|m)? /);
+ if(d){const n=+d[1],u=d[2]||'';return /^h/.test(u)||(!u&&n<5)?n*60:n}
+ for(const k of Object.keys(NUM).sort((a,b)=>b.length-a.length))if(t.includes(' '+k+' '))return NUM[k];
+ if(/ (an|one) hour /.test(t))return 60;
+ return null;
+}
+function parseLvl(t){if(/ (easy|simple|easiest|beginner|nothing hard|not too hard) /.test(t))return 1;if(/ (medium|normal|moderate|middle|in between|average|okay level) /.test(t))return 2;if(/ (hard|difficult|challenging|challenge|advanced|tricky) /.test(t))return 3;return null}
+function norm(raw){return ' '+raw.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ')+' '}
+function parse(raw){
+ const t=norm(raw),h=r=>r.test(t),s=S.state;
+ // safety and control first
+ if(h(/ (turned|switched|turn|switch|put) (it |them |everything |the \w+ |the \w+ \w+ |both \w+ )?off |(hob|stove|cooker|burner|burners|oven|it|they|everything|heat) (is|are) off | it's off | all off | both off /))return{i:'off'};
+ if(h(/ (need help|emergency|fire|smoke|smoking|burning|help me) /))return{i:'needhelp'};
+ if(h(/ (staying|stay here|i'm here|i am here|not leaving|still here) /))return{i:'staying'};
+ if(h(/ (pause|wait|hold on|hang on|door|doorbell|phone|be right back|one moment|just a moment) /))return{i:'pause'};
+ if(h(/ (not sure|don't know|dont know|can't remember|cant remember|forgot|forget|no idea) /))return{i:'notsure'};
+ if(h(/ (repeat|again|say that|pardon|what did you say|didn't hear|didnt hear|didn't catch) /)&&!h(/ show me that step /))return{i:'repeat'};
+ if(h(/ (skip|no timer|without (a |the )?timer|don't need (a |the )?timer) /))return{i:'skip'};
+ if(h(/ (stop|cancel) (the |that )?timer /))return{i:'timerstop'};
+ if(h(/ (how long|time left|how much time is left|minutes left) /))return{i:'timeleft'};
+ if(h(/ (temperature|how hot|what heat|which heat|what setting) /))return{i:'heatinfo'};
+ // state-specific
+ if(s==='welcome'||s==='pantry'){
+  const c=catScan(t);
+  if(c.add.length||c.rem.length)return{i:'ings',...c};
+  if(s==='pantry'&&h(/ (that's all|thats all|that's it|thats it|nothing else|that's everything|thats everything|done|no more|finished|next) /))return{i:'next'};
+  if(h(/ (show (me )?all|show me everything|everything|anything|not sure what|surprise me|whatever) /))return{i:'showall'};
+ }
+ if(s==='time'){const m=parseMins(t);if(m)return{i:'time',m}}
+ if(s==='level'){const l=parseLvl(t);if(l)return{i:'level',l}}
+ if(s==='suggest'){
+  const ord=[[/ (first|one|number 1|1st|1) /,0],[/ (second|two|number 2|2nd|2) /,1],[/ (third|three|number 3|3rd|3|last one) /,2]];
+  for(const [r,n] of ord)if(h(r)&&S.sugg[n])return{i:'pick',r:S.sugg[n]};
+  const hit=S.sugg.find(id=>RECIPES[id].kw.some(k=>t.includes(' '+k)));
+  if(hit)return{i:'pick',r:hit};
+  if(h(/ (time|level|easier|harder|quicker|faster|longer) /))return{i:'changetime'};
+  if(h(/ (ingredient|fridge|i have|other things) /))return{i:'changeings'};
+ }
+ if(h(/ (start again|start over|restart|something else|another recipe|other recipes|different recipe) /))return{i:'restart'};
+ if(h(/ (review|show me again|look again|show me that step) /))return{i:'review'};
+ if(h(/ (resume|i'm back|im back|i am back|back now|carry on|continue) /))return{i:'resume'};
+ if(h(/ (start|set) (the |a |that )?(\w+ )?timer | start it /))return{i:'timer'};
+ if(h(/ (how much|how many|amount|quantity|i can't read|cant read) /))return{i:'qty',ing:ingId(t)};
+ if(h(/ (more help|more detail|explain|how do i|what do you mean|help|show me how|tell me more|how can i tell) /))return{i:'more'};
+ if(h(/ (go back|previous|back|last step|step back) /))return{i:'prev'};
+ if(h(/ (yes|yeah|yep|sure|correct|right|yup|it is|it's in|they're in|done that|i did|it's hot|it is hot|hot now|melted|boiling|on the tray|lid is on|in the oven) /))return{i:'yes'};
+ if(h(/ (no|nope|not yet|not quite|isn't|hasn't|not hot) /))return{i:'no'};
+ if(h(/ (next|done|finished|ready|what now|what's next|whats next|go on) /))return{i:'next'};
+ if(h(/ (got it|okay|ok|thanks|thank you|seen it|checked|alright) /))return{i:'ack'};
+ if(h(/ (start|let's cook|lets cook|begin|cook|hello|hi|hey|what can i make) /))return{i:'start'};
+ if(h(/ please /))return{i:'yes'};
+ return null;
+}
+const INTENTS={ings:'lists ingredients they have (or do not have)',showall:'has no particular ingredients in mind / wants to see all recipes',time:'says how much time they have',level:'says the difficulty they want (easy, medium, hard)',pick:'chooses one of the suggested recipes',changetime:'wants to change time or difficulty',changeings:'wants to change ingredients',next:'move on / ready / has finished listing',prev:'go back one step',repeat:'repeat the last thing Cheffy said',more:'wants more detail or help',pause:'needs to step away or is interrupted',resume:'is back and wants to resume',review:'wants to review the current step again',notsure:'is unsure whether they did the step',off:'states clearly that the stove/burner/oven is now turned off',staying:'is staying at the stove',needhelp:'needs help or reports smoke, fire, burning or danger',timer:'start the timer',skip:'does not want a timer',timeleft:'asks how much time is left',heatinfo:'asks which heat or temperature to use',qty:'asks how much of an ingredient is needed',restart:'wants a different recipe or to start over',yes:'agrees / confirms (e.g. the food is in the pan, the pan is hot)',no:'disagrees / not yet',ack:'acknowledges an alert',start:'wants to start cooking'};
+async function askClaude(text){
+ if(!sample||!prefs.llm)return null;
+ const prompt=`You are the intent parser for Cheffy, a voice cooking assistant for older adults. Speech recognition may contain errors.
+Current screen: ${S.state}${S.state==='step'?` (phase: ${S.phase})`:''}${S.recipe?`, recipe: ${R().name}, step ${S.step+1}: "${ST().b}"`:''}.
+${S.state==='suggest'?`Suggested recipes in order: ${S.sugg.map((id,n)=>`${n+1}. ${RECIPES[id].name}`).join('; ')}.\n`:''}Cheffy last said: "${lastSpoken}".
+The user said: ${JSON.stringify(text)}
+Choose the single best intent, or "unknown" if none fits:
+${Object.entries(INTENTS).map(([k,v])=>`- ${k}: ${v}`).join('\n')}
+Only choose "off" if the user clearly states the heat is now off. Ingredient ids: ${Object.keys(CAT).join(', ')}.
+Reply with JSON only: {"intent": string, "have": [ingredient ids they have], "missing": [ingredient ids they lack], "minutes": number|null, "level": 1|2|3|null, "choice": 1|2|3|null}`;
+ try{
+  $('heard').textContent='Checking what you meant…';
+  const v=await sample.json(prompt,{modelTier:'quick'});
+  if(!v||!INTENTS[v.intent])return null;
+  const it={i:v.intent,viaLLM:1},ok=a=>(Array.isArray(a)?a:[]).filter(x=>CAT[x]);
+  if(it.i==='ings'){it.add=ok(v.have);it.rem=ok(v.missing);if(!it.add.length&&!it.rem.length)return null}
+  if(it.i==='time'){if(!(v.minutes>0))return null;it.m=v.minutes}
+  if(it.i==='level'){if(![1,2,3].includes(v.level))return null;it.l=v.level}
+  if(it.i==='pick'){it.r=S.sugg[(v.choice||0)-1];if(!it.r)return null}
+  if(it.i==='qty')it.ing=ingId(norm(text));
+  return it;
+ }catch(e){return null}
+}
+
+/* ---------- conversation engine ---------- */
+async function handle(text,via,it){
+ text=String(text).trim();if(!text)return;
+ S.heard=text;
+ if(!it){it=parse(text);if(!it)it=await askClaude(text)}
+ log('u',text,via+(it?` → ${it.i}${it.viaLLM?' (via Claude)':''}`:' → not understood'));
+ if(!it){unknown();return}
+ if(it.viaLLM&&['off','restart','yes'].includes(it.i)&&S.state!=='welcome'){
+  S.pending=it;
+  say(it.i==='off'?'Just to check: is the heat turned off now?':it.i==='yes'?`Just to check: ${phaseQuestion()||'is that a yes?'}`:'Do you want to stop and choose another recipe?');return;
+ }
+ dispatch(it);
+}
+function phaseQuestion(){const st=ST();if(S.state!=='step'||!st)return '';return S.phase==='pre'?st.pre:S.phase==='ask'?st.t.ask:S.phase==='off'?offQ(st):''}
+function unknown(){const o=choices().map(c=>c.l).slice(0,3);say(`Sorry, I didn't catch that.${o.length?' You can say '+o.join(', or ')+'.':''}`)}
+function dispatch(it){
+ const i=it.i;
+ if(S.pending){const p=S.pending;S.pending=null;
+  if(['yes','ack'].includes(i)||(i==='off'&&p.i==='off')){dispatch({...p,viaLLM:0});return}
+  if(i==='no'){say(p.i==='off'?'Okay. Please check the heat and turn it off if safe.':'Okay, no change.');return}}
+ if(S.alert&&!['timeleft','repeat'].includes(i)){S.alert=null;if(i==='ack'){say('Okay.');return}}
+ if(i==='repeat'){say(lastSpoken||'Hello, I am Cheffy.');return}
+ if(i==='timeleft')return timeLeft();
+ if(i==='timerstop'){S.timers=S.timers.filter(t=>!t.running);say('Timer stopped.');return}
+ if(i==='needhelp'&&!['safety','finish','paused'].includes(S.state))return needHelp();
+ if(i==='qty'&&S.recipe){const g=R().ings.find(x=>x[0]===it.ing);say(g?`You need ${g[2]}.`:it.ing?`This recipe does not use ${NAME(it.ing).toLowerCase()}.`:'Which ingredient? For example, say: how much oil.');return}
+ if(i==='heatinfo'&&S.recipe){const st=S.state==='step'&&ST();say(st?(st.heat||'This step does not use the stove.'):R().safety[0]);return}
+ if(i==='pause'&&['step','recap'].includes(S.state))return doPause();
+ if(i==='restart'&&!['welcome','pantry','time','level','done'].includes(S.state)){const keep={have:S.have,any:S.any,mins:S.mins,lvl:S.lvl};const heat=S.heat;S={...fresh(),...keep,heat,log:S.log};return go('suggest')}
+ const f=FLOW[S.state];
+ if(f&&f(it)!==false)return;
+ if(i==='next'||i==='yes'||i==='ack'){const q=phaseQuestion();if(q)return say(q)}
+ unknown();
+}
+function addIngs(it){
+ const add=it.add.filter(x=>!S.have.includes(x)),rem=it.rem.filter(x=>S.have.includes(x)||true);
+ S.have=[...new Set([...S.have,...it.add])].filter(x=>!it.rem.includes(x));
+ let txt='';
+ if(it.add.length)txt+=`${join(it.add.map(x=>NAME(x).toLowerCase()))}. `;
+ if(it.rem.length)txt+=`Okay, no ${join(it.rem.map(x=>NAME(x).toLowerCase()))}. `;
+ txt+='Anything else? Say That\'s all when you are done.';
+ S.state='pantry';say(txt.charAt(0).toUpperCase()+txt.slice(1));
+}
+const FLOW={
+ welcome(it){
+  if(it.i==='resume'&&S.canResume){S.canResume=false;return go('recap')}
+  if(S.canResume&&['start','yes','next','ings','showall'].includes(it.i)){S={...fresh(),log:S.log}}
+  if(it.i==='ings')return addIngs(it);
+  if(it.i==='showall'){S.any=true;return go('time')}
+  if(['start','yes','next','ack'].includes(it.i))return go('pantry');
+  return false;
+ },
+ pantry(it){
+  if(it.i==='ings')return addIngs(it);
+  if(it.i==='showall'){S.any=true;S.have=[];return go('time')}
+  if(['next','yes','ack'].includes(it.i)){if(!S.have.length){say("You haven't told me any ingredients yet. Tell me what you have, or say Show all recipes.");return}S.any=false;return go('time')}
+  if(it.i==='no'){say('Okay. Tell me what you have, or tap below.');return}
+  if(it.i==='more'){say('Just tell me what is in your fridge, for example: chicken, potatoes and eggs. We assume you have oil, salt, pepper and water.');return}
+  return false;
+ },
+ time(it){
+  if(it.i==='time'){S.mins=it.m;return go('level')}
+  if(it.i==='prev')return go('pantry');
+  return false;
+ },
+ level(it){
+  if(it.i==='level'){S.lvl=it.l;return go('suggest')}
+  if(it.i==='prev')return go('time');
+  return false;
+ },
+ suggest(it){
+  if(it.i==='pick'){S.recipe=it.r;return go('preview')}
+  if(it.i==='changetime'||it.i==='prev')return go('time');
+  if(it.i==='changeings')return go('pantry');
+  if(it.i==='yes'||it.i==='next'){say(`Which one: ${join(S.sugg.map(id=>RECIPES[id].name))}?`);return}
+  return false;
+ },
+ preview(it){
+  if(['next','yes','start','ack'].includes(it.i)){S.step=0;S.lastConfirmed=-1;S.preOk=[];S.state='step';return enterStep()}
+  if(it.i==='prev'||it.i==='no')return go('suggest');
+  if(it.i==='more'){say(R().safety.join(' '));return}
+  return false;
+ },
+ step(it){
+  const st=ST(),i=it.i;
+  if(i==='prev'){if(S.step===0)return go('preview');S.step--;return enterStep()}
+  if(i==='more'){S.help=Math.min(S.help+1,2);say(S.phase==='pre'?(st.preHow||st.pre):S.help===1?st.m:`You'll know it's done when ${st.c}.`);return}
+  if(S.phase==='pre'){
+   if(['yes','ack'].includes(i)){S.preOk.push(S.step);return doStep('Good. ')}
+   if(i==='no'){say(`Okay, I'll wait. ${st.preHow||''} Tell me when it is ready.`);return}
+   return false;
+  }
+  if(S.phase==='ask'){
+   if(['yes','ack','timer'].includes(i)){startTimer(st);S.phase='do';const f=st.t.flip?` I'll remind you halfway.`:'';say(`Okay, starting the ${st.t.n.toLowerCase()} timer for ${st.t.m} minutes.${f} I'll tell you when it's done.`);return}
+   if(i==='no'){say(st.t.wait||'Okay. Tell me when it is in.');return}
+   if(i==='skip'){S.phase='do';say('Okay, no timer. Say Next when you are ready.');return}
+   if(i==='next'){say(`${st.t.ask} Say Yes and I'll start the timer, or say Skip timer.`);return}
+   return false;
+  }
+  if(S.phase==='off'){
+   const list=(st.off||[]).filter(x=>S.heat.includes(x));
+   if(['off','yes'].includes(i)){S.heat=S.heat.filter(x=>!list.includes(x));S.phase='do';say(`Thank you. The ${join(list).toLowerCase()} ${list.length>1?'are':'is'} off. Say Next when you are ready.`);return}
+   if(['no','next','ack','staying'].includes(i)){say(`Please turn the ${join(list).toLowerCase()} off now, if it is safe. Tell me when ${list.length>1?'they are':'it is'} off.`);return}
+   return false;
+  }
+  if(i==='next'){S.lastConfirmed=S.step;S.step++;if(S.step>=R().steps.length)return go('finish');return enterStep()}
+  if(i==='timer'){if(!st.t){say('This step has no timer.');return}if(timerFor(st)){say(`The ${st.t.n.toLowerCase()} timer is already set.`);return}startTimer(st);say(`Okay, starting the ${st.t.n.toLowerCase()} timer for ${st.t.m} minutes.`);return}
+  if(['resume','ack','yes'].includes(i)){say('Say Next when you are ready.');return}
+  return false;
+ },
+ safety(it){
+  if(it.i==='off'){S.pausedOff=[...new Set([...S.pausedOff,...S.heat])];S.heat=[];S.lastSafety={step:S.step,a:'off'};S.state='paused';say(`Thank you. Everything is off. I'm paused on step ${S.step+1}. Say Resume when you are back.`);return}
+  if(it.i==='staying'){S.lastSafety={step:S.step,a:'staying'};S.state='paused';say(`Okay. I'll keep the step${S.timers.some(t=>t.running)?' and timers':''} on screen. Say Resume when you are ready.`);return}
+  if(it.i==='needhelp')return needHelp();
+  if(it.i==='resume')return go('recap');
+  if(['yes','next','ack','no'].includes(it.i)){say(`Please tell me: did you turn the ${join(S.heat).toLowerCase()} off, or are you staying here?`);return}
+  return false;
+ },
+ paused(it){
+  if(['resume','next','yes','start','ack'].includes(it.i))return go('recap');
+  if(it.i==='off'){S.pausedOff=[...new Set([...S.pausedOff,...S.heat])];S.heat=[];say('Thank you. Everything is off. Say Resume when you are back.');return}
+  if(it.i==='needhelp')return needHelp();
+  return false;
+ },
+ recap(it){
+  if(['review','prev','no'].includes(it.i)){S.state='step';return enterStep(reheat())}
+  if(['resume','next','yes'].includes(it.i)){const p=reheat();S.lastConfirmed=S.step;S.step++;S.state='step';if(S.step>=R().steps.length)return go('finish');return enterStep(p)}
+  if(it.i==='notsure'||it.i==='more'){say(`Let's check together. If ${ST().c}, say Continue. If not, say Review.`);return}
+  return false;
+ },
+ finish(it){
+  if(['off','yes','ack','next'].includes(it.i)){S.heat=[];return go('done')}
+  if(['no','staying'].includes(it.i)){say(`Please turn the ${join(R().used).toLowerCase()} all the way to off now. Tell me when ${R().used.length>1?'they are':'it is'} off.`);return}
+  if(it.i==='needhelp')return needHelp();
+  return false;
+ },
+ done(it){if(['start','restart','yes','next'].includes(it.i)){S={...fresh(),log:S.log};return go('pantry')}return false}
+};
+function reheat(){
+ if(!S.pausedOff.length)return '';
+ const st=ST(),need=S.pausedOff.filter(x=>!(st.off||[]).includes(x));S.pausedOff=[];
+ if(!need.length)return '';
+ S.heat=[...new Set([...S.heat,...need])];
+ return `First, turn the ${join(need).toLowerCase()} back on. `;
+}
+function enterStep(prefix=''){
+ S.help=0;S.state='step';const st=ST();
+ if(st.pre&&!S.preOk.includes(S.step)&&!timerFor(st)){S.phase='pre';if(st.on&&!S.heat.includes(st.on))S.heat.push(st.on);say(`${prefix}Step ${S.step+1}. First, a check: ${st.pre}`);return}
+ doStep(prefix);
+}
+const offQ=st=>{const l=(st.off||[]).filter(x=>S.heat.includes(x));return l.length?`${l.length>1?'Are':'Is'} the ${join(l).toLowerCase()} off now?`:''};
+function doStep(prefix=''){
+ const st=ST();
+ if(st.on&&!S.heat.includes(st.on))S.heat.push(st.on);
+ let txt=`${prefix}Step ${S.step+1}. ${st.b}`;
+ if(st.t&&!timerFor(st)){S.phase='ask';txt+=` ${st.t.ask}`}
+ else if(offQ(st)){S.phase='off';txt+=` ${offQ(st)}`}
+ else{S.phase='do';if(S.step===0)txt+=' Say Next when you are ready.'}
+ say(txt);
+}
+function needHelp(){
+ S.helpShown=true;
+ if(S.state==='safety'||S.state==='step')S.state='paused';
+ say('If you see smoke or flames, turn off the heat only if it is safe, step away, and call 112. Otherwise, take your time. I am paused.');
+}
+function doPause(){
+ S.help=0;
+ if(S.state!=='step'){S.state='paused';say('Paused. Say Resume when you are back.');return}
+ if(S.heat.length){
+  S.state='safety';
+  const again=S.lastSafety&&S.lastSafety.step===S.step&&S.lastSafety.a==='staying';
+  const l=join(S.heat).toLowerCase();
+  say(again?`Paused on step ${S.step+1}. The ${l} ${S.heat.length>1?'are':'is'} still on.`:`Paused on step ${S.step+1}. Before stepping away, check the ${l} and turn ${S.heat.length>1?'them':'it'} off if safe.`);
+ }else{S.state='paused';say(`Paused on step ${S.step+1}. Say Resume when you are back.`)}
+}
+function rank(){
+ const all=Object.keys(RECIPES).map(id=>{
+  const r=RECIPES[id],need=r.ings.filter(g=>!g[3]&&CAT[g[0]]).map(g=>g[0]);
+  const miss=S.any?[]:need.filter(x=>!S.have.includes(x)),hit=need.length-miss.length;
+  const fits=r.mins<=S.mins,lv=r.lvl<=S.lvl;
+  return{id,miss,hit,fits,lv,score:(fits?0:100)+(lv?0:60)+miss.length*25-hit*4+Math.abs(r.lvl-S.lvl)*15+r.mins/100};
+ }).sort((a,b)=>a.score-b.score);
+ const good=all.filter(x=>S.any||x.hit>0);
+ return(good.length?good:all).slice(0,3);
+}
+function go(state){
+ S.state=state;S.helpShown=false;const r=R();
+ if(state==='pantry')say(S.have.length?`You have ${join(S.have.map(x=>NAME(x).toLowerCase()))}. Anything else? Say That's all when you are done.`:"Great! What do you have in the kitchen? Tell me, or tap what you have.");
+ else if(state==='time')say(`${S.any?'Okay, I will show you everything. ':'Thank you. '}How much time do you have for cooking?`);
+ else if(state==='level')say(`${S.mins>=999?'No rush':`${S.mins>=60?(S.mins/60===1?'An hour':S.mins/60+' hours'):S.mins+' minutes'}`}. And should it be easy, medium or hard?`);
+ else if(state==='suggest'){
+  const top=rank();S.sugg=top.map(x=>x.id);
+  const fit=top.filter(x=>x.fits).length;
+  const desc=top.map(x=>{const rr=RECIPES[x.id];return `${rr.name}, ${rr.mins} minutes${x.miss.length?`, but you need ${join(x.miss.map(m=>NAME(m).toLowerCase()))}`:''}`});
+  say(`${fit?`Here ${top.length>1?'are '+top.length+' ideas':'is one idea'}`:`Nothing fits in ${S.mins} minutes. Here are the quickest`}: ${desc.join('; ')}. Which would you like?`);
+ }
+ else if(state==='preview'){const miss=r.ings.filter(g=>!g[3]&&CAT[g[0]]&&!S.any&&!S.have.includes(g[0]));say(`${r.name}. Serves ${r.serves}, about ${r.mins} minutes, ${LV[r.lvl].toLowerCase()}. ${miss.length?`You will also need ${join(miss.map(g=>g[2]))}. `:''}${r.safety[0]} Say Ready when you want to start.`)}
+ else if(state==='recap'){
+  const lc=S.lastConfirmed>=0?r.steps[S.lastConfirmed]:null,last=S.step>=r.steps.length-1?'continue to the stove check':`continue to step ${S.step+2}`;
+  say(`Welcome back. ${lc?`You last confirmed that you ${lc.done}.`:'You had not finished any steps yet.'} You were on step ${S.step+1}. Would you like to review step ${S.step+1}, or ${last}?`);
+ }
+ else if(state==='finish'){const u=r.used;say(`That was the last step. Before you eat, let's double-check: ${u.length>1?`are the ${join(u).toLowerCase()} all`:`is the ${u[0].toLowerCase()}`} turned off?`)}
+ else if(state==='done'){S.timers=[];S.heat=[];say(`Everything is off. Enjoy your ${r.name.toLowerCase()}!`)}
+ else render();
+}
+
+/* ---------- timers ---------- */
+const timerFor=st=>st.t&&S.timers.find(t=>t.n===st.t.n);
+function startTimer(st){
+ S.timers=S.timers.filter(t=>t.n!==st.t.n);
+ S.timers.push({n:st.t.n,mins:st.t.m,end:Date.now()+st.t.m*60000/prefs.speed,speed:prefs.speed,running:true,flip:st.t.flip||null,flipDone:false,endSay:st.t.end||'Check the pot.'});
+}
+const left=t=>Math.max(0,(t.end-Date.now())*t.speed);
+const fmt=ms=>{const s=Math.ceil(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+function timeLeft(){
+ const run=S.timers.filter(t=>t.running);
+ if(!run.length){say('No timer is running.');return}
+ say(run.map(t=>{const m=Math.ceil(left(t)/60000);return `${t.n} timer: about ${m} minute${m===1?'':'s'} left.`}).join(' '));
+}
+function tick(){
+ for(const t of S.timers){
+  if(!t.running)continue;
+  if(t.flip&&!t.flipDone&&left(t)<=t.flip.at*60000&&left(t)>0){t.flipDone=true;S.alert={t:t.flip.say,s:`${t.n} timer: ${Math.ceil(left(t)/60000)} min left`,at:Date.now()};chime();say(t.flip.say)}
+  if(left(t)<=0){t.running=false;S.alert={t:`${t.n} timer finished`,s:t.endSay,at:Date.now()};chime();say(`${t.n} timer is finished. ${t.endSay}`)}
+ }
+ if(S.alert&&!S.alert.re&&Date.now()-S.alert.at>30000){S.alert.re=1;chime()}
+ drawTimers();
+}
+
+/* ---------- view ---------- */
+function choices(){
+ const s=S.state,st=ST();
+ if(S.pending)return[{l:'Yes',it:{i:'yes'},p:1},{l:'No',it:{i:'no'}}];
+ if(s==='welcome')return S.canResume?[{l:'Resume where I was',it:{i:'resume'},p:1},{l:'Start something new',it:{i:'start'}}]:[{l:'Start cooking',it:{i:'start'},p:1}];
+ if(s==='pantry')return[{l:'Show all recipes',it:{i:'showall'}},{l:"That's all",it:{i:'next'},p:1}];
+ if(s==='time')return[[15,'15 min'],[30,'30 min'],[45,'45 min'],[999,'An hour or more']].map(([m,l])=>({l,it:{i:'time',m:m===999?60:m}}));
+ if(s==='level')return[[1,'Easy','Few steps'],[2,'Medium','Some timing'],[3,'Hard','Two things at once']].map(([l,n,d])=>({l:n,d,it:{i:'level',l}}));
+ if(s==='suggest')return[{l:'Change time or level',it:{i:'changetime'}},{l:'Change ingredients',it:{i:'changeings'}}];
+ if(s==='preview')return[{l:'Other ideas',it:{i:'prev'}},{l:"I'm ready",it:{i:'next'},p:1}];
+ if(s==='step'){
+  if(S.phase==='pre')return[{l:'Previous',it:{i:'prev'}},{l:'How can I tell?',it:{i:'more'}},{l:'Not yet',it:{i:'no'}},{l:'Yes, it’s ready',it:{i:'yes'},p:1}];
+  if(S.phase==='ask')return[{l:'Not yet',it:{i:'no'}},{l:'Skip timer',it:{i:'skip'}},{l:'More help',it:{i:'more'}},{l:`Yes, start ${st.t.m}-min timer`,it:{i:'yes'},p:1}];
+  if(S.phase==='off')return[{l:'Need help',it:{i:'needhelp'},s:1},{l:'Yes, it’s off',it:{i:'off'},p:1,s:1}];
+  const c=[{l:'Previous',it:{i:'prev'}},{l:'Repeat',it:{i:'repeat'}},{l:S.help?'Even more help':'More help',it:{i:'more'}}];
+  if(st.t&&!timerFor(st))c.push({l:`Start ${st.t.n.toLowerCase()} timer`,it:{i:'timer'}});
+  c.push({l:'Next',it:{i:'next'},p:1});return c;
+ }
+ if(s==='safety')return[{l:'I turned it off',it:{i:'off'},p:1,s:1},{l:'Staying here',it:{i:'staying'}},{l:'Need help',it:{i:'needhelp'},s:1}];
+ if(s==='paused')return S.heat.length?[{l:'I turned it off',it:{i:'off'},s:1},{l:'Resume',it:{i:'resume'},p:1}]:[{l:'Resume',it:{i:'resume'},p:1}];
+ if(s==='recap'){const last=S.step>=R().steps.length-1;return[{l:`Review step ${S.step+1}`,it:{i:'review'}},{l:'Not sure',it:{i:'notsure'}},{l:last?'Continue to stove check':`Continue to step ${S.step+2}`,it:{i:'resume'},p:1}]}
+ if(s==='finish')return[{l:'Not yet',it:{i:'no'}},{l:'Need help',it:{i:'needhelp'},s:1},{l:'Yes, everything is off',it:{i:'off'},p:1,s:1}];
+ if(s==='done')return[{l:'Cook something else',it:{i:'restart'},p:1}];
+ return[];
+}
+function render(){
+ const s=S.state,r=R(),st=ST();
+ document.documentElement.style.setProperty('--ts',prefs.size);
+ $('rail').innerHTML=RAIL.map(([k,l],n)=>`${n?'<i>›</i>':''}<span class="${k.split(' ').includes(s)?'on':''}">${l}</span>`).join('');
+ {const rl=$('rail'),on=rl.querySelector('.on');if(on)rl.scrollLeft=on.offsetLeft-rl.clientWidth/2+on.offsetWidth/2}
+ const inRecipe=['step','recap','safety','paused','finish'].includes(s);
+ $('rn').innerHTML=r&&s!=='suggest'?`${esc(r.name)}<small>${inRecipe&&s!=='finish'?`Step ${S.step+1} of ${r.steps.length}`:`Serves ${r.serves} · about ${r.mins} min · ${LV[r.lvl]}`}</small>`:'Cheffy<small>Your cooking companion</small>';
+ const hk=$('heat');hk.className='chip '+(S.heat.length?'heat-on':'heat-off');hk.textContent=S.heat.length?'● '+join(S.heat.map((x,n)=>n?x.toLowerCase():x))+' on':'Stove off';
+ $('pauseBtn').hidden=s!=='step';
+ let h='';
+ if(s==='welcome')h=`<div class="kick">Hello</div><div class="big">${S.canResume?`You were cooking ${esc(r.name.toLowerCase())}. Shall we carry on?`:'Shall we start cooking?'}</div><div class="more">Say “Hey Cheffy, I'd like to cook today”, or tell me what's in your fridge. Say <b>Pause</b> at any time.</div>`;
+ else if(s==='pantry')h=`<div class="kick">Ingredients</div><div class="big">What do you have in the kitchen?</div><div class="cat">${Object.keys(CAT).map(id=>`<button data-cat="${id}" aria-pressed="${S.have.includes(id)}">${esc(CAT[id][0])}</button>`).join('')}</div><div class="tip">We assume you have oil, salt, pepper and water.</div>`;
+ else if(s==='time')h=`<div class="kick">Time</div><div class="big">How much time do you have?</div>${S.have.length?`<div class="tip">You have: ${esc(join(S.have.map(NAME)))}</div>`:''}`;
+ else if(s==='level')h=`<div class="kick">Difficulty</div><div class="big">Easy, medium or hard?</div><div class="tip">Time: ${S.mins>=999?'no rush':S.mins+' minutes'}</div>`;
+ else if(s==='suggest'){const top=rank();h=`<div class="kick">Recipe ideas · ${S.mins>=999?'any time':'up to '+S.mins+' min'} · ${LV[S.lvl]}</div><div class="big">Which would you like?</div><div class="rcp">${top.map((x,n)=>{const rr=RECIPES[x.id];return `<button data-pick="${x.id}">${ICON[rr.icon]}<b>${n+1}. ${esc(rr.name)}</b><span>${rr.mins} min · ${LV[rr.lvl]} · serves ${rr.serves}</span>${x.miss.length?`<em class="m">Missing: ${esc(join(x.miss.map(NAME)))}</em>`:`<em>${S.any?'All recipes':'You have the main ingredients'}</em>`}${!x.fits?`<em class="m">Longer than your time</em>`:''}</button>`}).join('')}</div>`}
+ else if(s==='preview')h=`<div class="kick">Recipe preview</div><div class="big">${esc(r.name)}</div><div class="pv"><div>Serves<b>${r.serves}</b></div><div>Time<b>${r.mins} min</b></div><div>Level<b>${LV[r.lvl]}</b></div><div>Steps<b>${r.steps.length}</b></div></div><ul class="ings">${r.ings.map(g=>{const m=!g[3]&&CAT[g[0]]&&!S.any&&!S.have.includes(g[0]);return `<li><span class="q">${esc(g[1])}</span><span>${esc(NAME(g[0]))}</span><span class="st ${m?'m':''}">${m?'Need to get':g[3]?'Optional':S.have.includes(g[0])?'✓ You have':''}</span></li>`}).join('')}</ul>${r.safety.map(x=>`<div class="note">${esc(x)}</div>`).join('')}`;
+ else if(s==='step'){
+  const kick=`Step ${S.step+1} of ${r.steps.length}${st.heat?` · ${esc(st.heat)}`:''}`;
+  if(S.phase==='pre')h=`<div class="kick">${kick} · Check first</div><div class="ask s">${esc(st.pre)}</div><div class="tip">Next: ${esc(st.b)}</div>${S.help?`<div class="more">${esc(st.preHow||'')}</div>`:''}`;
+  else{h=`<div class="kick">${kick}</div><div class="big">${esc(st.b)}</div>${S.help>=1?`<div class="more">${esc(st.m)}</div>`:''}${S.help>=2?`<div class="more chk">Done when ${esc(st.c)}.</div>`:''}`;
+   if(S.phase==='ask')h+=`<div class="ask">${esc(st.t.ask)}</div><div class="tip">Say Yes and Cheffy starts a ${st.t.m}-minute ${esc(st.t.n.toLowerCase())} timer${st.t.flip?', with a reminder halfway':''}.</div>`;
+   if(S.phase==='off')h+=`<div class="ask s">${esc(offQ(st))}</div>`;}
+ }
+ else if(s==='safety')h=`<div class="kick">Paused on step ${S.step+1}</div><div class="big">Before stepping away, check the ${esc(join(S.heat).toLowerCase())} and turn ${S.heat.length>1?'them':'it'} off if safe.</div><div class="more">I'll wait for your answer. Silence does not count as yes.</div>`;
+ else if(s==='paused')h=`<div class="kick">Paused on step ${S.step+1}</div><div class="big">${esc(st.b)}</div>${S.helpShown?'<div class="note">In an emergency, step away and call 112.</div>':''}<div class="more">Guidance is paused. Timers keep running. Say <b>Resume</b> when you are back.</div>`;
+ else if(s==='recap'){const lc=S.lastConfirmed>=0?r.steps[S.lastConfirmed]:null;h=`<div class="kick">Welcome back</div><div class="more chk">Last confirmed: ${lc?`step ${S.lastConfirmed+1}: ${esc(lc.b)}`:'no steps yet'}</div><div class="big">You were on step ${S.step+1}: ${esc(st.b)}</div>${S.pausedOff.length?`<div class="note">You turned off the ${esc(join(S.pausedOff).toLowerCase())} while away.</div>`:''}`}
+ else if(s==='finish')h=`<div class="kick">Final check</div><div class="big">${r.used.length>1?`Are the ${esc(join(r.used).toLowerCase())} all off?`:`Is the ${esc(r.used[0].toLowerCase())} off?`}</div><div class="more">Please look at each knob, even if you turned it off earlier.</div>${S.helpShown?'<div class="note">In an emergency, step away and call 112.</div>':''}`;
+ else if(s==='done')h=`<div class="kick">All done</div><div class="big">Enjoy your ${esc(r.name.toLowerCase())}!</div><div class="more chk">Stove checked: everything is off.</div>`;
+ $('body').innerHTML=h;
+ $('capt').textContent=S.caption||'…';
+ $('heard').textContent=S.heard?`I heard: “${S.heard}”`:'';
+ $('ch').innerHTML=choices().map((c,n)=>`<button data-c="${n}" class="${c.p?'p':''} ${c.s?'s':''}">${esc(c.l)}${c.d?`<small>${esc(c.d)}</small>`:''}</button>`).join('');
+ const al=$('alert');if(S.alert){al.classList.add('show');$('alertT').innerHTML=`⏰ ${esc(S.alert.t)}<small>${esc(S.alert.s)}</small>`}else al.classList.remove('show');
+ $('try').innerHTML=tries().map(t=>`<button data-try="${esc(t)}">${esc(t)}</button>`).join('');
+ $('tVoice').innerHTML=`Cheffy's voice <b>${prefs.voice?'On':'Off'}</b>`;
+ $('tSize').innerHTML=`Text size <b>${prefs.size>1?'Extra large':'Large'}</b>`;
+ $('tSpeed').innerHTML=`Timers <b>${prefs.speed>1?'20× faster':'Real time'}</b>`;
+ $('tLLM').innerHTML=`Claude intent check <b>${!sample?'Unavailable':prefs.llm?'On':'Off'}</b>`;
+ drawTimers();
+ const {log:_l,...rest}=S;$('json').textContent=JSON.stringify(rest,null,2);
+ save();
+}
+function tries(){
+ const s=S.state;
+ if(s==='step')return({pre:["Yes, it's hot",'Not yet','How can I tell?'],ask:["Yes, it's in",'Not yet','I don\'t need a timer'],off:["I've turned it off",'Not yet']}[S.phase]||['Next','Say that again','How do I do that?','How long is left?','Hang on, someone is at the door','How much oil?','Go back']);
+ return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:['The first one','The frittata','Something quicker'],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
+}
+function drawTimers(){
+ $('timers').innerHTML=S.timers.map(t=>`<div class="tm ${t.running?'':'done'}">${esc(t.n)} timer <b>${t.running?fmt(left(t)):'Done'}</b>${t.running&&t.flip&&!t.flipDone?`<small>reminder at ${t.flip.at}:00</small>`:''}</div>`).join('');
+}
+function renderLog(){
+ const el=$('log');
+ el.innerHTML=S.log.map(e=>`<div class="${e.who}"><small>${e.who==='u'?'User':'Cheffy'} · ${esc(e.at)}${e.meta?' · '+esc(e.meta):''}</small>${esc(e.text)}</div>`).join('');
+ el.scrollTop=el.scrollHeight;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c!==undefined){const c=choices()[+b.dataset.c];if(c){stopSpeak();handle(c.l,'touch',c.it)}}
+ else if(b.dataset.pick){stopSpeak();handle(RECIPES[b.dataset.pick].name,'touch',{i:'pick',r:b.dataset.pick})}
+ else if(b.dataset.cat){const id=b.dataset.cat,has=S.have.includes(id);stopSpeak();handle(has?`No ${NAME(id)}`:NAME(id),'touch',{i:'ings',add:has?[]:[id],rem:has?[id]:[]})}
+ else if(b.dataset.try){handle(b.dataset.try,'typed')}
+});
+$('pauseBtn').onclick=()=>{stopSpeak();handle('Pause','touch',{i:'pause'})};
+$('alertOk').onclick=()=>handle('Got it','touch',{i:'ack'});
+$('sayF').onsubmit=e=>{e.preventDefault();const v=$('sayI').value;$('sayI').value='';handle(v,'typed')};
+$('interrupt').onclick=()=>{chime();handle('Hang on, someone is at the door','typed')};
+$('reset').onclick=()=>{stopSpeak();S=fresh();try{localStorage.removeItem('cheffy-session2')}catch(e){};say('Hello, I am Cheffy. Shall we start cooking?')};
+$('tVoice').onclick=()=>{prefs.voice=!prefs.voice;if(!prefs.voice)stopSpeak();render()};
+$('tSize').onclick=()=>{prefs.size=prefs.size>1?1:1.25;render()};
+$('tSpeed').onclick=()=>{prefs.speed=prefs.speed>1?1:20;render()};
+$('tLLM').onclick=()=>{prefs.llm=!prefs.llm;render()};
+$('copy').onclick=()=>{const t=S.log.map(e=>`[${e.at}] ${e.who==='u'?'User':'Cheffy'}: ${e.text}${e.meta?`  (${e.meta})`:''}`).join('\n');navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied'},()=>{$('copy').textContent='Copy blocked'});setTimeout(()=>$('copy').textContent='Copy transcript',1600)};
+$('mic').onclick=()=>{
+ if(!dict)return;
+ if(listening){dict.stop().catch(()=>{});return}
+ stopSpeak();
+ dict.start().catch(err=>{const c=err&&(err.code||err.reason)||'';if(c==='not_granted'){dict=null;$('mic').hidden=true;$('voiceNote').textContent='Microphone was declined, so use the buttons or type.'}});
+};
+
+S.caption=S.canResume?'Welcome back. You were in the middle of a recipe. Would you like to resume?':'Hello, I am Cheffy. Shall we start cooking?';
+lastSpoken=S.caption;
+$('voiceNote').textContent='Voice input is loading…';
+render();renderLog();
+setInterval(tick,250);
+window.__cheffy={get S(){return S},handle};
+
+(async()=>{
+ const c=window.claude;
+ if(!c||!c.use){$('voiceNote').textContent='Voice input is not available here. Use the buttons or type.';return}
+ c.use('tts').then(t=>{if(t){tts=t;t.onState(({state})=>$('logo').classList.toggle('talk',state==='speaking'))}}).catch(()=>{});
+ c.use('sample').then(sm=>{sample=sm;render()}).catch(()=>{});
+ c.use('dictation').then(d=>{
+  if(!d){$('voiceNote').textContent='Voice input needs Chrome or the Claude desktop app. Use the buttons or type.';return}
+  dict=d;$('mic').hidden=false;$('voiceNote').textContent='Or tap “Tap and speak” on the tablet to talk to Cheffy.';
+  d.onPartial(({text})=>{$('heard').textContent=`Listening: “${text}”`});
+  d.onFinal(({text})=>{d.stop().catch(()=>{});handle(text,'voice')});
+  d.onState(({state})=>{listening=state==='listening';const m=$('mic');m.classList.toggle('on',listening);m.querySelector('span').textContent=listening?'Listening… tap to stop':'Tap and speak'});
+ }).catch(()=>{$('voiceNote').textContent='Voice input is not available here. Use the buttons or type.'});
+})();
+}
+</script>
+</body>
+</html>
