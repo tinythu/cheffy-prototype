@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#2b0a4f;--ink:#f4eefc;--soft:#c9b8e6;--panel:#3a1667;--line:#56308a;--scr:light-dark(#ffffff,#140b22);--sink:light-dark(#160b26,#f6f1ff);--smute:light-dark(#463a59,#d4c8e8);--brand:#5b1fa8;--brand2:light-dark(#efe7fb,#2a1748);--yel:#ffd23f;--hot:#a82a0a;--hotTx:light-dark(#a82a0a,#ff9a80);--ok:light-dark(#0a5c31,#7be3a6);--edge:light-dark(#5b1fa8,#b48cf0);--edge2:light-dark(#7a6a90,#9a88b8);--ts:1}
+:root{color-scheme:light;--bg:#2b0a4f;--ink:#f4eefc;--soft:#c9b8e6;--panel:#3a1667;--line:#56308a;--scr:light-dark(#fbf8f1,#140b22);--sink:light-dark(#160b26,#f6f1ff);--smute:light-dark(#463a59,#d4c8e8);--brand:#5b1fa8;--brand2:light-dark(#e6ddf2,#2a1748);--yel:#ffd23f;--hot:#a82a0a;--hotTx:light-dark(#7f1d06,#ff9a80);--ok:light-dark(#074a27,#7be3a6);--edge:light-dark(#5b1fa8,#b48cf0);--edge2:light-dark(#7a6a90,#9a88b8);--ts:1}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
@@ -43,7 +43,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 @media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
 .dev{background:#0f0819;border-radius:30px;padding:16px;box-shadow:0 20px 50px #0007}
 .scr{background:var(--scr);color:var(--sink);border-radius:18px;min-height:620px;display:flex;flex-direction:column;overflow:hidden;position:relative;font-size:calc(18px*var(--ts))}
-.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--brand2);flex-wrap:wrap}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--edge2);flex-wrap:wrap}
 .logo{width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px;flex:none;position:relative}
 .logo.talk::after{content:"";position:absolute;inset:-5px;border-radius:15px;border:3px solid var(--edge);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.2;transform:scale(1.08)}}
@@ -51,18 +51,18 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 .top .rn small{display:block;font-weight:400;color:var(--smute);font-size:.9em}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.9em;border:2px solid transparent}
 .heat-on{background:#fde3dc;color:#7a1b05;border-color:var(--hot)}
-.heat-off{background:var(--brand2);color:var(--smute)}
+.heat-off{background:var(--brand2);color:var(--smute);border-color:var(--edge2)}
 .pausebtn.alt{border-color:var(--smute);color:var(--smute);font-weight:600}
 .pausebtn{min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--sink);background:transparent;color:var(--sink);font-weight:700}
 .timers{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0}
-.tm{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:var(--brand2);font-weight:700}
+.tm{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:var(--brand2);border:2px solid var(--edge2);font-weight:700}
 .tm b{font-size:1.5em;font-variant-numeric:tabular-nums}
 .tm small{font-weight:400;color:var(--smute);font-size:.9em}
-.tm.done{background:var(--yel);color:#1d1030}
+.tm.done{background:var(--yel);color:#1d1030;border-color:#1d1030}
 .body{flex:1;padding:22px 22px 10px;display:flex;flex-direction:column;gap:14px}
 .kick{color:light-dark(var(--brand),#c9a8ff);font-weight:700;font-size:.95em}
 .big{font-size:calc(clamp(28px,3.6vw,42px)*var(--ts));font-weight:700;line-height:1.15}
-.more{font-size:1.05em;background:var(--brand2);border-radius:14px;padding:12px 16px}
+.more{font-size:1.05em;background:var(--brand2);border:2px solid var(--edge2);border-radius:14px;padding:12px 16px}
 .more.chk{border-left:6px solid var(--ok)}
 .ask{font-size:1.3em;font-weight:700;border:3px solid var(--edge);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center}
 .ask.s{border-color:var(--hotTx)}
@@ -86,6 +86,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 .ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 16px 16px}
 .ch button{min-height:68px;border-radius:16px;border:2px solid var(--edge);background:var(--scr);color:var(--sink);font-weight:700;font-size:1.02em;padding:8px 12px;line-height:1.2}
 .ch button.p{background:var(--brand);color:#fff}
+.ch button.n{border-color:var(--sink)}
 .ch button.s{border-color:var(--hotTx)}
 .ch button.p.s{background:var(--hot);border-color:var(--hotTx)}
 .ch button small{display:block;font-weight:400;font-size:.9em}
@@ -109,7 +110,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 .rcp em{font-style:normal;font-weight:700;color:var(--ok)}
 .rcp em.m{color:var(--hotTx)}
 .pv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
-.pv div{background:var(--brand2);border-radius:14px;padding:10px 14px}
+.pv div{background:var(--brand2);border:2px solid var(--edge2);border-radius:14px;padding:10px 14px}
 .pv b{display:block;font-size:1.4em}
 </style>
 <main class="wrap">
@@ -171,6 +172,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--soft)}
       <h3>Scenario settings</h3>
       <div class="tg">
         <button id="tVoice"><span>Cheffy's voice</span> <b>On</b></button>
+        <button id="tTheme"><span>Screen colours</span> <b>Light</b></button>
         <button id="tSize"><span>Text size</span> <b>Large</b></button>
         <button id="tSpeed"><span>Timers</span> <b>20× faster</b></button>
         <button id="tLLM"><span>Claude intent check</span> <b>On</b></button>
@@ -286,7 +288,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const join=(a,c='and')=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+` ${c} `+a[a.length-1];
 const fresh=()=>({state:'welcome',phase:'do',have:[],other:[],any:false,mins:null,lvl:null,sugg:[],recipe:null,ai:null,busy:false,step:0,lastConfirmed:-1,preOk:[],heat:[],pausedOff:[],timers:[],help:0,pending:null,alert:null,lastSafety:null,helpShown:false,canResume:false,heard:'',caption:'',log:[]});
-const prefs={voice:true,size:1,speed:20,llm:true,ai:true,hands:false};
+const prefs={voice:true,dark:false,size:1,speed:20,llm:true,ai:true,hands:false};
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem('cheffy-session2')||'null');if(s&&s.recipe&&(RECIPES[s.recipe]||(s.recipe==='ai'&&s.ai))&&['step','safety','paused','recap'].includes(s.state)){S={...fresh(),...s,state:'welcome',canResume:true,pending:null,alert:null}}}catch(e){}
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('cheffy-prefs2')||'{}'))}catch(e){}
@@ -828,7 +830,7 @@ function choices(){
   if(st.t&&!timerFor(st))c.push({l:`Start ${st.t.n.toLowerCase()} timer`,it:{i:'timer'}});
   c.push({l:'Next',it:{i:'next'},p:1});return c;
  }
- if(s==='safety')return[{l:'I turned it off',it:{i:'off'},p:1,s:1},{l:'Staying here',it:{i:'staying'}},{l:'Need help',it:{i:'needhelp'},s:1}];
+ if(s==='safety')return[{l:'I turned it off',it:{i:'off'},p:1,s:1},{l:'Staying here',it:{i:'staying'},n:1},{l:'Need help',it:{i:'needhelp'},s:1}];
  if(s==='paused')return S.heat.length?[{l:'I turned it off',it:{i:'off'},s:1},{l:'Resume',it:{i:'resume'},p:1}]:[{l:'Resume',it:{i:'resume'},p:1}];
  if(s==='recap'){const last=S.step>=R().steps.length-1;return[{l:`Review step ${S.step+1}`,it:{i:'review'}},{l:'Not sure',it:{i:'notsure'}},{l:last?'Continue to stove check':`Continue to step ${S.step+2}`,it:{i:'resume'},p:1}]}
  if(s==='finish')return[{l:'Not yet',it:{i:'no'}},{l:'Need help',it:{i:'needhelp'},s:1},{l:'Yes, everything is off',it:{i:'off'},p:1,s:1}];
@@ -879,10 +881,12 @@ function render(){
  $('body').innerHTML=h;
  $('capt').textContent=S.caption||'…';
  $('heard').textContent=S.heard?`I heard: “${S.heard}”`:'';
- $('ch').innerHTML=choices().map((c,n)=>`<button data-c="${n}" class="${c.p?'p':''} ${c.s?'s':''}">${esc(c.l)}${c.d?`<small>${esc(c.d)}</small>`:''}</button>`).join('');
+ $('ch').innerHTML=choices().map((c,n)=>`<button data-c="${n}" class="${c.p?'p':''} ${c.s?'s':''} ${c.n?'n':''}">${esc(c.l)}${c.d?`<small>${esc(c.d)}</small>`:''}</button>`).join('');
  const al=$('alert');if(S.alert){al.classList.add('show');$('alertT').innerHTML=`⏰ ${esc(S.alert.t)}<small>${esc(S.alert.s)}</small>`}else al.classList.remove('show');
  $('try').innerHTML=tries().map(t=>`<button data-try="${esc(t)}">${esc(t)}</button>`).join('');
  $('tVoice').innerHTML=`<span>Cheffy's voice</span> <b>${prefs.voice?'On':'Off'}</b>`;
+ document.documentElement.dataset.theme=prefs.dark?'dark':'light';
+ $('tTheme').innerHTML=`<span>Screen colours</span> <b>${prefs.dark?'Dark':'Light'}</b>`;
  $('tSize').innerHTML=`<span>Text size</span> <b>${prefs.size>1?'Extra large':'Large'}</b>`;
  $('tSpeed').innerHTML=`<span>Timers</span> <b>${prefs.speed>1?'20× faster':'Real time'}</b>`;
  $('tLLM').innerHTML=`<span>Claude intent check</span> <b>${!sample?'Unavailable':prefs.llm?'On':'Off'}</b>`;
@@ -923,6 +927,7 @@ $('sayF').onsubmit=e=>{e.preventDefault();const v=$('sayI').value;$('sayI').valu
 $('interrupt').onclick=()=>{chime();handle('Hang on, someone is at the door','typed')};
 $('reset').onclick=()=>{stopSpeak();S=fresh();try{localStorage.removeItem('cheffy-session2')}catch(e){};say('Hello, I am Cheffy. Shall we start cooking?')};
 $('tVoice').onclick=()=>{prefs.voice=!prefs.voice;if(!prefs.voice)stopSpeak();render()};
+$('tTheme').onclick=()=>{prefs.dark=!prefs.dark;render()};
 $('tSize').onclick=()=>{prefs.size=prefs.size>1?1:1.25;render()};
 $('tSpeed').onclick=()=>{prefs.speed=prefs.speed>1?1:20;render()};
 $('tLLM').onclick=()=>{prefs.llm=!prefs.llm;render()};
