@@ -30,6 +30,7 @@ Plus, at any point while cooking: **Pause** brings up a safety check (I turned i
 - **H2 Hearing (Erik, 79):** everything spoken is also visible. Timers stay on screen with their names. Alerts are a yellow banner plus a chime that stays until acknowledged.
 - **H3 Memory (Lin, 81):** recap on return shows the last *confirmed* step. Graded help: brief cue first, then "More help" gives detail, then a "done when…" check.
 - **H4 Balance:** the user sets the pace. **Cheffy never auto-advances, and silence confirms nothing.** Safety questions wait for an explicit answer. Don't repeat the same warning when the user already answered it (e.g. "Staying here" → a shorter warning next time).
+- A **spoken** yes (or "okay"/"next" at the final check) to a heat-safety question (preheat, burner-off, final stove check; see `safetyQ()`) is confirmed once more via `S.pending` with `voiceCheck`, showing what was heard. Taps, typed answers and an explicit "it's off" are not re-checked.
 - Safety guidance is kept separate from recipe guidance. Every safety question offers **Need help**, which mentions calling 112 (Finland).
 - Touch buttons and voice must reach the same intents. Every on-screen choice maps to an intent object.
 - Tone: short, warm, plain sentences. One instruction per step.

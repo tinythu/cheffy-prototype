@@ -495,11 +495,23 @@ async function handle(text,via,it){
  if(!it){it=parse(text);if(!it)it=await askClaude(text)}
  log('u',text,via+(it?` → ${it.i}${it.viaLLM?' (via Claude)':''}`:' → not understood'));
  if(!it){if(via==='voice'&&prefs.hands){render();return}unknown();return}  // hands-free: stay quiet about background talk
+ // A spoken yes to a heat-safety question is checked once more: background talk ("…it is", "sure") can sound like yes.
+ if(via==='voice'&&!S.pending&&(it.i==='yes'||(S.state==='finish'&&['next','ack'].includes(it.i)))){
+  const q=safetyQ();if(q){S.pending={i:'yes',voiceCheck:1};say(`I heard “${text}”. Just to check: ${q} Say yes, or tap Yes.`);return}
+ }
  if(it.viaLLM&&['off','restart','yes'].includes(it.i)&&S.state!=='welcome'){
   S.pending=it;
   say(it.i==='off'?'Just to check: is the heat turned off now?':it.i==='yes'?`Just to check: ${phaseQuestion()||'is that a yes?'}`:'Do you want to stop and choose another recipe?');return;
  }
  dispatch(it);
+}
+// The heat-safety question on screen right now, if any: preheat check, burner-off check, final stove check.
+function safetyQ(){
+ if(S.state==='finish')return USED().length>1?`Are the ${join(USED()).toLowerCase()} all off?`:`Is the ${USED()[0].toLowerCase()} off?`;
+ const st=ST();if(S.state!=='step'||!st)return '';
+ if(S.phase==='pre')return st.pre.split(/(?<=\?)\s/)[0];
+ if(S.phase==='off')return offQ(st);
+ return '';
 }
 function phaseQuestion(){const st=ST();if(S.state!=='step'||!st)return '';return S.phase==='pre'?st.pre:S.phase==='ask'?st.t.ask:S.phase==='off'?offQ(st):''}
 function unknown(){const o=choices().map(c=>c.l).slice(0,3);say(`Sorry, I didn't catch that.${o.length?' You can say '+o.join(', or ')+'.':''}`)}
@@ -507,6 +519,7 @@ function dispatch(it){
  const i=it.i;
  if(S.pending){const p=S.pending;S.pending=null;
   if(['yes','ack'].includes(i)||(i==='off'&&p.i==='off')){dispatch({...p,viaLLM:0});return}
+  if(i==='no'&&p.voiceCheck)return dispatch({i:'no'});  // same reply as a plain "not yet"
   if(i==='no'){say(p.i==='off'?'Okay. Please check the heat and turn it off if safe.':'Okay, no change.');return}}
  if(S.alert&&!['timeleft','repeat'].includes(i)){S.alert=null;if(i==='ack'){say('Okay.');return}}
  if(i==='repeat'){say(lastSpoken||'Hello, I am Cheffy.');return}

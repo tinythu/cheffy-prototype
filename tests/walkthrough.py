@@ -41,10 +41,18 @@ SCENARIOS = {
   "voice_hands_free": [
     "CLICK #tHands", "VOICE start", "EXPECT pantry", "NOT_LISTENING",
     "VOICE I have chicken and potatoes", "VOICE that's all", "VOICE no rush", "VOICE something easy",
-    "VOICE the first one", "VOICE I'm ready", "VOICE next", "VOICE next", "VOICE yes", "VOICE yes",
-    "VOICE the weather is nice today", "EXPECT step/do", "VOICE what a lovely day it is", "EXPECT step/do",
+    "VOICE the first one", "VOICE I'm ready", "VOICE next", "VOICE next", "EXPECT step/pre",
+    "VOICE what a lovely day it is", "EXPECT step/pre", "VOICE no", "EXPECT step/pre",
+    "VOICE yes", "EXPECT step/pre", "VOICE yes", "EXPECT step/ask", "VOICE yes", "EXPECT step/do",
+    "VOICE the weather is nice today", "EXPECT step/do", "EXPECT step/do",
     "VOICE pause someone is at the door", "EXPECT safety", "VOICE I turned it off", "EXPECT paused",
     "VOICE I'm back", "EXPECT recap", "CLICK #mic", "NOT_LISTENING"],
+  "voice_safety_confirm": [
+    "CLICK #tHands", "start", "I have chicken and potatoes", "That's all", "No rush", "Something easy", "1",
+    "I'm ready", "Next", "Next", "EXPECT step/pre", "VOICE yes", "EXPECT step/pre", "VOICE yes",
+    "EXPECT step/ask", "Yes", "EXPECT step/do", "FAST0", "Got it", "Next", "Next", "EXPECT step/off",
+    "VOICE yes", "EXPECT step/off", "VOICE no", "EXPECT step/off", "VOICE yes", "VOICE yes",
+    "EXPECT step/do", "Next", "EXPECT finish", "VOICE okay", "EXPECT finish", "VOICE yes", "EXPECT done"],
   "erik_hard_two_burners": [
     "I have chicken, potatoes, rice, carrots and soy sauce", "That's all", "No rush", "Make it hard",
     "The stir fry", "I'm ready", "Next", "Yes", "Yes, the lid is on", "Next", "Next", "Pause",
@@ -88,7 +96,7 @@ AI_SALAD = {"name": "Tomato salad", "serves": 1, "mins": 10, "lvl": 1, "icon": "
   "ings": [{"name": "tomatoes", "qty": "2"}], "safety": [],
   "steps": [{"b": "Slice the tomatoes.", "c": "they are sliced", "done": "sliced the tomatoes"},
             {"b": "Add salt and oil.", "c": "it is mixed", "done": "seasoned the salad"}]}
-VOICE = {"voice_tap_to_talk", "voice_hands_free"}
+VOICE = {"voice_tap_to_talk", "voice_hands_free", "voice_safety_confirm"}
 FAKE_SR = """(()=>{let cur=null;window.__sr={starts:0,listening:()=>!!cur};
 class F{start(){if(this.on)throw new Error('busy');this.on=1;__sr.starts++;setTimeout(()=>{cur=this;this.onstart&&this.onstart()},20)}
  stop(){if(cur===this){cur=null;setTimeout(()=>this.onend&&this.onend(),10)}}}
