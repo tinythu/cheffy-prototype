@@ -45,6 +45,9 @@ SCENARIOS = {
     "EXPECT preview", "SHOT", "I'm ready", "EXPECT step/do", "Next", "EXPECT step/pre", "Yes", "Yes", "EXPECT step/do",
     "FAST0", "Got it", "Next", "EXPECT step/off", "Yes it's off", "Next", "Next", "Next", "EXPECT step/off",
     "Yes it's off", "Next", "EXPECT finish", "Yes, everything is off", "EXPECT done"],
+  "ai_recipe_no_heat": [
+    "start", "I have tomatoes", "Ask Claude", "WAIT", "EXPECT preview", "I'm ready", "Next", "Pause", "I'm back",
+    "Carry on", "EXPECT finish", "Not yet", "EXPECT finish", "Yes, everything is off", "EXPECT done"],
   "unknown_ingredients": [
     "start", "I have beef and broccoli", "EXPECT pantry", "That's all", "EXPECT pantry",
     "I have pasta, tomatoes and chicken", "No garlic", "SHOT", "That's all", "EXPECT time",
@@ -65,7 +68,12 @@ AI_RECIPE = {
     {"b": "Warm the chopped tomatoes in a pan on the front burner.", "m": "Medium heat.", "c": "they are soft",
      "done": "warmed the tomatoes", "heat": "Medium heat.", "on": "Front burner"},
     {"b": "Mix the pasta and tomatoes. Add the cheese.", "m": "Stir well.", "c": "it is mixed", "done": "mixed everything"}]}
-MOCK_CLAUDE = {"ai_recipe"}
+# A recipe with no heat at all: the final stove check must still work.
+AI_SALAD = {"name": "Tomato salad", "serves": 1, "mins": 10, "lvl": 1, "icon": "pot",
+  "ings": [{"name": "tomatoes", "qty": "2"}], "safety": [],
+  "steps": [{"b": "Slice the tomatoes.", "c": "they are sliced", "done": "sliced the tomatoes"},
+            {"b": "Add salt and oil.", "c": "it is mixed", "done": "seasoned the salad"}]}
+MOCK_CLAUDE = {"ai_recipe": AI_RECIPE, "ai_recipe_no_heat": AI_SALAD}
 FAKE_CLAUDE = """window.claude={use:n=>Promise.resolve(n==='sample'?{json:async()=>{await new Promise(r=>setTimeout(r,200));return %s}}:null)}"""
 
 def state(pg):
@@ -77,7 +85,7 @@ def run(name, lines, browser):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     if name in MOCK_CLAUDE:
-        pg.add_init_script(FAKE_CLAUDE % json.dumps(AI_RECIPE))
+        pg.add_init_script(FAKE_CLAUDE % json.dumps(MOCK_CLAUDE[name]))
     pg.goto(PAGE)
     pg.evaluate("localStorage.clear()"); pg.reload()
     ok = True

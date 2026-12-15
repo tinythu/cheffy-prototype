@@ -279,6 +279,7 @@ try{Object.assign(prefs,JSON.parse(localStorage.getItem('cheffy-prefs2')||'{}'))
 let tts=null,dict=null,sample=null,listening=false,actx=null,lastSpoken='';
 const R=()=>S.recipe==='ai'?S.ai:RECIPES[S.recipe];
 const ST=()=>R()&&R().steps[S.step];
+const USED=()=>R().used.length?R().used:['Stove','Oven'];  // final check: what to ask about (an AI recipe may use no heat)
 function save(){try{const {log,...rest}=S;localStorage.setItem('cheffy-session2',JSON.stringify(rest));localStorage.setItem('cheffy-prefs2',JSON.stringify(prefs))}catch(e){}}
 function log(who,text,meta){S.log.push({who,text,meta:meta||'',at:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})});renderLog()}
 
@@ -593,7 +594,7 @@ const FLOW={
  },
  finish(it){
   if(['off','yes','ack','next'].includes(it.i)){S.heat=[];return go('done')}
-  if(['no','staying'].includes(it.i)){say(`Please turn the ${join(R().used).toLowerCase()} all the way to off now. Tell me when ${R().used.length>1?'they are':'it is'} off.`);return}
+  if(['no','staying'].includes(it.i)){say(`Please turn the ${join(USED()).toLowerCase()} all the way to off now. Tell me when ${USED().length>1?'they are':'it is'} off.`);return}
   if(it.i==='needhelp')return needHelp();
   return false;
  },
@@ -662,7 +663,7 @@ function go(state){
   const lc=S.lastConfirmed>=0?r.steps[S.lastConfirmed]:null,last=S.step>=r.steps.length-1?'continue to the stove check':`continue to step ${S.step+2}`;
   say(`Welcome back. ${lc?`You last confirmed that you ${lc.done}.`:'You had not finished any steps yet.'} You were on step ${S.step+1}. Would you like to review step ${S.step+1}, or ${last}?`);
  }
- else if(state==='finish'){const u=r.used;say(`That was the last step. Before you eat, let's double-check: ${u.length>1?`are the ${join(u).toLowerCase()} all`:u.length?`is the ${u[0].toLowerCase()}`:'are the stove and oven'} turned off?`)}
+ else if(state==='finish'){const u=USED();say(`That was the last step. Before you eat, let's double-check: ${u.length>1?`are the ${join(u).toLowerCase()} all`:`is the ${u[0].toLowerCase()}`} turned off?`)}
  else if(state==='done'){S.timers=[];S.heat=[];say(`Everything is off. Enjoy your ${r.name.toLowerCase()}!`)}
  else render();
 }
@@ -741,7 +742,7 @@ function render(){
  else if(s==='safety')h=`<div class="kick">Paused on step ${S.step+1}</div><div class="big">Before stepping away, check the ${esc(join(S.heat).toLowerCase())} and turn ${S.heat.length>1?'them':'it'} off if safe.</div><div class="more">I'll wait for your answer. Silence does not count as yes.</div>`;
  else if(s==='paused')h=`<div class="kick">Paused on step ${S.step+1}</div><div class="big">${esc(st.b)}</div>${S.helpShown?'<div class="note">In an emergency, step away and call 112.</div>':''}<div class="more">Guidance is paused. Timers keep running. Say <b>Resume</b> when you are back.</div>`;
  else if(s==='recap'){const lc=S.lastConfirmed>=0?r.steps[S.lastConfirmed]:null;h=`<div class="kick">Welcome back</div><div class="more chk">Last confirmed: ${lc?`step ${S.lastConfirmed+1}: ${esc(lc.b)}`:'no steps yet'}</div><div class="big">You were on step ${S.step+1}: ${esc(st.b)}</div>${S.pausedOff.length?`<div class="note">You turned off the ${esc(join(S.pausedOff).toLowerCase())} while away.</div>`:''}`}
- else if(s==='finish')h=`<div class="kick">Final check</div><div class="big">${r.used.length>1?`Are the ${esc(join(r.used).toLowerCase())} all off?`:`Is the ${esc(r.used[0].toLowerCase())} off?`}</div><div class="more">Please look at each knob, even if you turned it off earlier.</div>${S.helpShown?'<div class="note">In an emergency, step away and call 112.</div>':''}`;
+ else if(s==='finish')h=`<div class="kick">Final check</div><div class="big">${USED().length>1?`Are the ${esc(join(USED()).toLowerCase())} all off?`:`Is the ${esc(USED()[0].toLowerCase())} off?`}</div><div class="more">Please look at each knob, even if you turned it off earlier.</div>${S.helpShown?'<div class="note">In an emergency, step away and call 112.</div>':''}`;
  else if(s==='done')h=`<div class="kick">All done</div><div class="big">Enjoy your ${esc(r.name.toLowerCase())}!</div><div class="more chk">Stove checked: everything is off.</div>`;
  $('body').innerHTML=h;
  $('capt').textContent=S.caption||'…';
