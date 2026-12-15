@@ -26,6 +26,8 @@ If the user names foods Cheffy has no recipes for, Cheffy says so and leaves the
 
 At any point, **Pause** triggers a hob safety check, and coming back gives a **recap** of the last confirmed step.
 
+**Start over:** tap **Start over** at the top of the tablet, or say "start over" or "another recipe". Cheffy asks first: *Keep cooking*, *Choose another recipe* (keeps the ingredients) or *Start from the beginning*. If a burner or the oven is still on, Cheffy asks the user to confirm it is off before it stops the recipe.
+
 ### Design hypotheses it tests
 
 | | Hypothesis | In the prototype |
@@ -39,7 +41,7 @@ At any point, **Pause** triggers a hob safety check, and coming back gives a **r
 
 Cheffy's own six recipes were written and checked for the prototype. When the user has ingredients those recipes don't use, the claude.ai version can ask Claude to write a new recipe for what they have.
 
-**How to try it:** open the published claude.ai version, name something Cheffy has no recipes for (e.g. "I have pasta and tomatoes"), then tap **Ask Claude for a recipe** or say "Ask Claude". The button appears on the Ingredients screen when the user named such foods, and on the Recipe ideas screen. Opened locally, the button is hidden and Cheffy explains that this needs the claude.ai version.
+**How to try it:** AI recipes need Claude, so they only work when `index.html` is opened as a **claude.ai artifact**. They do **not** work on the GitHub Pages demo or from a local file (the console's **AI recipes** setting then reads "claude.ai only"). In the claude.ai version, name what you have (e.g. "I have pasta and tomatoes"), then tap **Ask Claude for a recipe** or say "Ask Claude". The button appears on the Ingredients screen as soon as you have named any food, and on the Recipe ideas screen.
 
 **What the user is told:** an AI recipe is never presented as a reviewed one.
 - The preview shows a yellow **⚠ Not reviewed** box, and Cheffy says it aloud: *"This recipe was written by AI just now and has not been reviewed by the Cheffy team. Cooking times and temperatures may not be right. Check that meat, fish and eggs are cooked all the way through."*

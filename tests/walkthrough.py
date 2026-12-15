@@ -63,6 +63,19 @@ SCENARIOS = {
   "ai_recipe_no_heat": [
     "start", "I have tomatoes", "Ask Claude", "WAIT", "EXPECT preview", "I'm ready", "Next", "Pause", "I'm back",
     "Carry on", "EXPECT finish", "Not yet", "EXPECT finish", "Yes, everything is off", "EXPECT done"],
+  # Start over mid-cook: Cheffy asks first, "Keep cooking" returns to the step, and with a burner on
+  # it waits for an explicit burner-off answer before clearing the recipe.
+  "restart_while_cooking": [
+    "start", "I have chicken and potatoes", "That's all", "No rush", "Something easy", "1", "I'm ready",
+    "Next", "Next", "Yes", "EXPECT step/ask", "Start over", "EXPECT restart", "Never mind, keep cooking",
+    "EXPECT step/ask", "CLICK #restartBtn", "EXPECT restart", "Another recipe", "EXPECT restart", "SHOT",
+    "Mmm", "EXPECT restart", "Not yet", "EXPECT restart", "I've turned it off", "EXPECT suggest",
+    "Let's start again", "EXPECT restart", "Yes", "EXPECT pantry"],
+  "restart_before_cooking": [
+    "start", "I have chicken", "Start over", "EXPECT restart", "No", "EXPECT pantry",
+    "That's all", "45 minutes", "Start from the beginning", "Yes", "EXPECT pantry"],
+  "ai_recipe_known_foods": [
+    "start", "I have chicken and potatoes", "Ask Claude", "WAIT", "EXPECT preview"],
   "unknown_ingredients": [
     "start", "I have beef and broccoli", "EXPECT pantry", "That's all", "EXPECT pantry",
     "I have pasta, tomatoes and chicken", "No garlic", "SHOT", "That's all", "EXPECT time",
@@ -102,7 +115,7 @@ window.__voice=t=>{const r=cur;if(!r)return false;const res=[[{transcript:t}]];r
  r.onresult({results:res});cur=null;setTimeout(()=>r.onend&&r.onend(),10);return true};
 speechSynthesis.speak=u=>{setTimeout(()=>u.onstart&&u.onstart(),10);setTimeout(()=>u.onend&&u.onend(),300)};
 speechSynthesis.cancel=()=>{};})();"""
-MOCK_CLAUDE = {"ai_recipe": AI_RECIPE, "ai_recipe_no_heat": AI_SALAD}
+MOCK_CLAUDE = {"ai_recipe": AI_RECIPE, "ai_recipe_no_heat": AI_SALAD, "ai_recipe_known_foods": AI_RECIPE}
 FAKE_CLAUDE = """window.claude={use:n=>Promise.resolve(n==='sample'?{json:async()=>{await new Promise(r=>setTimeout(r,200));return %s}}:null)}"""
 
 def state(pg):

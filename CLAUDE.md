@@ -24,6 +24,8 @@ Everything lives in **one self-contained file: `index.html`** (HTML + CSS + vani
 
 Plus, at any point while cooking: **Pause** brings up a safety check (I turned it off / Staying here / Need help). **Coming back** gives a recap: the last confirmed step, then Review / Not sure / Continue.
 
+**Start over** (header button, or "start over" / "another recipe") works from any screen after Start. Cheffy always asks first (Keep cooking / Choose another recipe / Start from the beginning). If anything is still on, it then asks for an explicit burner-off answer before clearing the recipe and its timers. "Choose another recipe" keeps the ingredients, time and level.
+
 ## Design rules (from our research; don't break these)
 
 - **H1 Vision (Martha, 76):** large step text plus spoken readback. Cheffy shows "I heard: …" for every input.
@@ -49,7 +51,7 @@ Plus, at any point while cooking: **Pause** brings up a safety check (I turned i
 
 ### States and phases
 
-`welcome → pantry → time → level → suggest → preview → step → finish → done`, plus `safety` (pause with heat on), `paused` and `recap`.
+`welcome → pantry → time → level → suggest → preview → step → finish → done`, plus `safety` (pause with heat on), `paused`, `recap` and `restart` (the start-over confirmation; `S.rs = {back, how:'all'|'recipe'|null, ph:'ask'|'off'}`, handled by `askRestart`, `doRestart`, `keepGoing`).
 
 While `S.state === 'step'`, `S.phase` is one of:
 - `pre`: preheat question (`step.pre`) must be answered yes before the instruction
@@ -78,7 +80,7 @@ Ingredient ids must exist in `CAT` or `STAPLE`. `used` (burners for the final ch
 
 ### AI recipes (claude.ai only)
 
-`askAIRecipe()` asks Claude (via `sample`) to write a recipe for what the user has, in the recipe format above. `cleanAI()` validates it: it keeps only known heat sources, clamps timers, moves burner-off checks into steps of their own and **adds a burner-off step for anything left on**. The result is stored in `S.ai` with `S.recipe = 'ai'` (`R()` handles both). AI recipes are marked `ai:true`; the preview shows and speaks `AI_WARN` (not reviewed), and every step screen is labelled "AI recipe, not reviewed". The offer ("Ask Claude for a recipe") appears on the Ingredients screen when the user named foods without recipes, and on Recipe ideas. It can be switched off in the console (`prefs.ai`). This is a deliberate design trade-off against "one reviewed recipe": present it as such.
+`askAIRecipe()` asks Claude (via `sample`) to write a recipe for what the user has, in the recipe format above. `cleanAI()` validates it: it keeps only known heat sources, clamps timers, moves burner-off checks into steps of their own and **adds a burner-off step for anything left on**. The result is stored in `S.ai` with `S.recipe = 'ai'` (`R()` handles both). AI recipes are marked `ai:true`; the preview shows and speaks `AI_WARN` (not reviewed), and every step screen is labelled "AI recipe, not reviewed". The offer ("Ask Claude for a recipe") appears on the Ingredients screen once the user has named any food, and on Recipe ideas. It only works in the claude.ai artifact: on GitHub Pages or a local file the console toggle reads "claude.ai only" and a console note (`#aiNote`) explains how to reach it. It can be switched off in the console (`prefs.ai`). This is a deliberate design trade-off against "one reviewed recipe": present it as such.
 
 ## Platform notes
 
