@@ -9,6 +9,7 @@ Group project, Tampere University. Team: Khanh Dinh, Yue (Dora) Du, Lisa Thanh T
 ## Try it
 
 - **Live demo:** https://tinythu.github.io/cheffy-prototype/
+- **claude.ai version (with AI recipes):** https://claude.ai/artifact/FqgR5VdEtDEQeYjo6UhV7d (only people it has been shared with can open it)
 - **Locally:** download or clone the repo and open `index.html` in Chrome. No install or build step is needed.
 
 Talk to Cheffy with the big touch buttons, or type what the user says in the **test console** on the right. The console also lets you mute the voice (Erik's noisy kitchen), switch to extra-large text (Martha), simulate a doorbell interruption (Lin), turn on hands-free listening, speed up timers, turn [AI recipes](#ai-written-recipes-claudeai-only) on or off, and copy the transcript.
@@ -41,7 +42,7 @@ At any point, **Pause** triggers a hob safety check, and coming back gives a **r
 
 Cheffy's own six recipes were written and checked for the prototype. When the user has ingredients those recipes don't use, the claude.ai version can ask Claude to write a new recipe for what they have.
 
-**How to try it:** AI recipes need Claude, so they only work when `index.html` is opened as a **claude.ai artifact**. They do **not** work on the GitHub Pages demo or from a local file (the console's **AI recipes** setting then reads "claude.ai only"). In the claude.ai version, name what you have (e.g. "I have pasta and tomatoes"), then tap **Ask Claude for a recipe** or say "Ask Claude". The button appears on the Ingredients screen as soon as you have named any food, and on the Recipe ideas screen.
+**How to try it:** AI recipes need Claude, so they only work when `index.html` is opened as a **claude.ai artifact**: [open the claude.ai version](https://claude.ai/artifact/FqgR5VdEtDEQeYjo6UhV7d). They do **not** work on the GitHub Pages demo or from a local file (the console's **AI recipes** setting then reads "claude.ai only"). In the claude.ai version, name what you have (e.g. "I have pasta and tomatoes"), then tap **Ask Claude for a recipe** or say "Ask Claude". The button appears on the Ingredients screen as soon as you have named any food, and on the Recipe ideas screen.
 
 **What the user is told:** an AI recipe is never presented as a reviewed one.
 - The preview shows a yellow **⚠ Not reviewed** box, and Cheffy says it aloud: *"This recipe was written by AI just now and has not been reviewed by the Cheffy team. Cooking times and temperatures may not be right. Check that meat, fish and eggs are cooked all the way through."*
