@@ -308,8 +308,27 @@ function speak(text){
  if(listening&&dict){dict.stop().catch(()=>{})}
  speakingUntil=Date.now()+1500+text.length*90;  // fallback if no end event arrives
  if(tts){tts.speak(text,{voice:'airy',rate:.92,language:'en'}).catch(()=>{});return}
- try{const u=new SpeechSynthesisUtterance(text);u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/en/i.test(v.lang)&&/female|samantha|zira|jenny|aria|serena|karen|moira/i.test(v.name));if(v)u.voice=v;speechSynthesis.cancel();u.onstart=()=>$('logo').classList.add('talk');u.onend=u.onerror=()=>{$('logo').classList.remove('talk');speakingUntil=Date.now()};speechSynthesis.speak(u)}catch(e){}
+ try{const u=new SpeechSynthesisUtterance(text);u.rate=.92;u.lang='en-US';const v=pickVoice();if(v)u.voice=v;speechSynthesis.cancel();u.onstart=()=>$('logo').classList.add('talk');u.onend=u.onerror=()=>{$('logo').classList.remove('talk');speakingUntil=Date.now()};speechSynthesis.speak(u)}catch(e){}
 }
+// Outside claude.ai there is no 'airy' voice, so pick the browser voice closest to it:
+// a natural-sounding, light female English voice (neural/online voices first).
+let bestVoice=null;
+function pickVoice(){
+ if(bestVoice)return bestVoice;
+ let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
+ const score=v=>{const n=v.name;let p=0;
+  if(!/^en/i.test(v.lang))return -1;
+  if(/natural|neural|online/i.test(n))p+=50;                       // Edge neural voices
+  if(/premium|enhanced/i.test(n))p+=40;                            // Apple downloaded voices
+  if(/^Google (US|UK) English/i.test(n))p+=30;                      // Chrome's cloud voices
+  if(/ava|aria|jenny|emma|michelle|sonia|libby|samantha|serena|karen|moira|female|zira|allison|susan/i.test(n))p+=20;
+  if(/male\b(?!.*female)|guy|davis|andrew|brian|christopher|eric|ryan|daniel|fred|alex\b/i.test(n)&&!/female/i.test(n))p-=30;
+  if(/en-US/i.test(v.lang))p+=5;
+  return p};
+ const best=vs.map(v=>[score(v),v]).filter(a=>a[0]>=0).sort((a,b)=>b[0]-a[0])[0];
+ return bestVoice=best?best[1]:null;
+}
+try{speechSynthesis.addEventListener('voiceschanged',()=>{bestVoice=null;pickVoice()})}catch(e){}
 function stopSpeak(){speakingUntil=Date.now();try{tts?tts.stop():speechSynthesis.cancel()}catch(e){}}
 function chime(){try{actx=actx||new AudioContext();const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.25,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+.5);o.connect(g).connect(actx.destination);o.start(t+i*.22);o.stop(t+i*.22+.55)})}catch(e){}}
 
