@@ -9,6 +9,11 @@ Each line in a scenario is something the user types. Special lines:
   SHOT      save a screenshot to tests/shots/
   EXPECT <state>   fail if the session is not in that state (e.g. EXPECT done, EXPECT step/ask)
   WAIT      give an async reply (the fake Claude) time to arrive
+  CLICK <css>      click an element (e.g. CLICK #mic, CLICK #tHands)
+  VOICE <text>     wait until the (fake) microphone is listening, then speak <text>
+  LISTENING / NOT_LISTENING   fail unless the microphone is / is not listening right now
+Scenarios listed in VOICE run with a fake browser speech recognizer and a speech synthesizer that
+finishes after 300 ms, so the microphone and hands-free code paths can be tested without a mic.
 Scenarios listed in MOCK_CLAUDE run with a fake claude.ai `sample` capability that returns AI_RECIPE.
 """
 import sys, json, pathlib
@@ -30,6 +35,16 @@ SCENARIOS = {
     "Next", "Next", "Yes", "Yes", "Hang on, someone is at the door", "EXPECT safety",
     "I've turned it off", "EXPECT paused", "I'm back", "EXPECT recap", "I'm not sure",
     "Carry on", "EXPECT step/do", "FAST0", "Got it", "Next", "Yes it's off", "Next", "Yes", "EXPECT done"],
+  "voice_tap_to_talk": [
+    "NOT_LISTENING", "CLICK #mic", "VOICE Hey Cheffy, I'd like to cook today", "EXPECT pantry",
+    "NOT_LISTENING", "CLICK #mic", "VOICE I have chicken and potatoes", "EXPECT pantry"],
+  "voice_hands_free": [
+    "CLICK #tHands", "VOICE start", "EXPECT pantry", "NOT_LISTENING",
+    "VOICE I have chicken and potatoes", "VOICE that's all", "VOICE no rush", "VOICE something easy",
+    "VOICE the first one", "VOICE I'm ready", "VOICE next", "VOICE next", "VOICE yes", "VOICE yes",
+    "VOICE the weather is nice today", "EXPECT step/do", "VOICE what a lovely day it is", "EXPECT step/do",
+    "VOICE pause someone is at the door", "EXPECT safety", "VOICE I turned it off", "EXPECT paused",
+    "VOICE I'm back", "EXPECT recap", "CLICK #mic", "NOT_LISTENING"],
   "erik_hard_two_burners": [
     "I have chicken, potatoes, rice, carrots and soy sauce", "That's all", "No rush", "Make it hard",
     "The stir fry", "I'm ready", "Next", "Yes", "Yes, the lid is on", "Next", "Next", "Pause",
@@ -73,6 +88,15 @@ AI_SALAD = {"name": "Tomato salad", "serves": 1, "mins": 10, "lvl": 1, "icon": "
   "ings": [{"name": "tomatoes", "qty": "2"}], "safety": [],
   "steps": [{"b": "Slice the tomatoes.", "c": "they are sliced", "done": "sliced the tomatoes"},
             {"b": "Add salt and oil.", "c": "it is mixed", "done": "seasoned the salad"}]}
+VOICE = {"voice_tap_to_talk", "voice_hands_free"}
+FAKE_SR = """(()=>{let cur=null;window.__sr={starts:0,listening:()=>!!cur};
+class F{start(){if(this.on)throw new Error('busy');this.on=1;__sr.starts++;setTimeout(()=>{cur=this;this.onstart&&this.onstart()},20)}
+ stop(){if(cur===this){cur=null;setTimeout(()=>this.onend&&this.onend(),10)}}}
+window.SpeechRecognition=window.webkitSpeechRecognition=F;
+window.__voice=t=>{const r=cur;if(!r)return false;const res=[[{transcript:t}]];res[0].isFinal=true;
+ r.onresult({results:res});cur=null;setTimeout(()=>r.onend&&r.onend(),10);return true};
+speechSynthesis.speak=u=>{setTimeout(()=>u.onstart&&u.onstart(),10);setTimeout(()=>u.onend&&u.onend(),300)};
+speechSynthesis.cancel=()=>{};})();"""
 MOCK_CLAUDE = {"ai_recipe": AI_RECIPE, "ai_recipe_no_heat": AI_SALAD}
 FAKE_CLAUDE = """window.claude={use:n=>Promise.resolve(n==='sample'?{json:async()=>{await new Promise(r=>setTimeout(r,200));return %s}}:null)}"""
 
@@ -86,6 +110,8 @@ def run(name, lines, browser):
     pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     if name in MOCK_CLAUDE:
         pg.add_init_script(FAKE_CLAUDE % json.dumps(MOCK_CLAUDE[name]))
+    if name in VOICE:
+        pg.add_init_script(FAKE_SR)
     pg.goto(PAGE)
     pg.evaluate("localStorage.clear()"); pg.reload()
     ok = True
@@ -104,6 +130,19 @@ def run(name, lines, browser):
             SHOTS.mkdir(parents=True, exist_ok=True)
             p = SHOTS / f"{name}_{n}_{state(pg).replace('/', '-')}.png"
             pg.screenshot(path=str(p)); print(f"   [screenshot] {p}")
+        elif l.startswith("CLICK "):
+            pg.click(l[6:]); pg.wait_for_timeout(100)
+            print(f"   [click {l[6:]}] mic: {pg.inner_text('#mic')!r}")
+        elif l.startswith("VOICE "):
+            try:
+                pg.wait_for_function("__sr.listening()", timeout=5000)
+            except Exception:
+                ok = False; print(f"   !! microphone never started listening before {l[6:]!r}", pg.evaluate("[__sr.starts,__cheffy.S.state,document.querySelector('#mic').innerText]")); continue
+            pg.evaluate("t=>__voice(t)", l[6:]); pg.wait_for_timeout(150)
+            print(f"{'(voice) '+l[6:]!r:46} -> {state(pg):16} | {pg.inner_text('#capt')[:110]}")
+        elif l in ("LISTENING", "NOT_LISTENING"):
+            if pg.evaluate("__sr.listening()") != (l == "LISTENING"):
+                ok = False; print(f"   !! expected {l}")
         elif l.startswith("EXPECT "):
             want, got = l[7:], state(pg)
             if not got.startswith(want):

@@ -93,6 +93,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 .mic button{min-height:56px;padding:0 26px;border-radius:999px;border:0;background:#160b26;color:#fff;font-weight:700;display:flex;gap:10px;align-items:center}
 :root[data-theme=dark] .mic button{background:#f6f1ff;color:#160b26}
 .mic button.on{background:var(--hot);color:#fff}
+.mic button.hf{outline:3px solid var(--hot);outline-offset:3px}
 .mic button svg{width:22px;height:22px}
 .alert{position:absolute;inset:auto 12px 12px 12px;background:var(--yel);color:#1d1030;border-radius:18px;padding:18px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px #0006;flex-wrap:wrap;animation:pulse 1.4s 3}
 .alert.show{display:flex}
@@ -172,8 +173,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--soft)}
         <button id="tSpeed"><span>Timers</span> <b>20× faster</b></button>
         <button id="tLLM"><span>Claude intent check</span> <b>On</b></button>
         <button id="tAI"><span>AI recipes</span> <b>On</b></button>
+        <button id="tHands"><span>Hands-free listening</span> <b>Off</b></button>
       </div>
-      <p class="hint" style="margin-top:6px">Turn the voice off to test Erik's loud-fan kitchen with visual cues only. Extra-large text is for Martha. AI recipes (claude.ai only) let Claude write a recipe for foods Cheffy has no recipes for; they are marked as not reviewed.</p>
+      <p class="hint" style="margin-top:6px">Turn the voice off to test Erik's loud-fan kitchen with visual cues only. Extra-large text is for Martha. AI recipes (claude.ai only) let Claude write a recipe for foods Cheffy has no recipes for; they are marked as not reviewed. Hands-free listening keeps the mic on while Cheffy is quiet, so Lin can say Pause without tapping; it pauses while Cheffy talks.</p>
     </div>
     <div class="row">
       <button id="interrupt">Simulate doorbell (Lin)</button>
@@ -273,11 +275,13 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const join=(a,c='and')=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+` ${c} `+a[a.length-1];
 const fresh=()=>({state:'welcome',phase:'do',have:[],other:[],any:false,mins:null,lvl:null,sugg:[],recipe:null,ai:null,busy:false,step:0,lastConfirmed:-1,preOk:[],heat:[],pausedOff:[],timers:[],help:0,pending:null,alert:null,lastSafety:null,helpShown:false,canResume:false,heard:'',caption:'',log:[]});
-const prefs={voice:true,size:1,speed:20,llm:true,ai:true};
+const prefs={voice:true,size:1,speed:20,llm:true,ai:true,hands:false};
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem('cheffy-session2')||'null');if(s&&s.recipe&&(RECIPES[s.recipe]||(s.recipe==='ai'&&s.ai))&&['step','safety','paused','recap'].includes(s.state)){S={...fresh(),...s,state:'welcome',canResume:true,pending:null,alert:null}}}catch(e){}
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('cheffy-prefs2')||'{}'))}catch(e){}
+prefs.hands=false;  // the mic is never on until someone turns hands-free on in this visit
 let tts=null,dict=null,sample=null,listening=false,actx=null,lastSpoken='';
+let speakingUntil=0,micStarting=false,micRetryAt=0;  // hands-free: don't listen while Cheffy talks (no echo)
 const R=()=>S.recipe==='ai'?S.ai:RECIPES[S.recipe];
 const ST=()=>R()&&R().steps[S.step];
 const USED=()=>R().used.length?R().used:['Stove','Oven'];  // final check: what to ask about (an AI recipe may use no heat)
@@ -289,11 +293,36 @@ function say(text){S.caption=text;lastSpoken=text;log('c',text);render();speak(t
 function speak(text){
  if(!prefs.voice)return;
  if(listening&&dict){dict.stop().catch(()=>{})}
+ speakingUntil=Date.now()+1500+text.length*90;  // fallback if no end event arrives
  if(tts){tts.speak(text,{voice:'airy',rate:.92,language:'en'}).catch(()=>{});return}
- try{const u=new SpeechSynthesisUtterance(text);u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/en/i.test(v.lang)&&/female|samantha|zira|jenny|aria|serena|karen|moira/i.test(v.name));if(v)u.voice=v;speechSynthesis.cancel();u.onstart=()=>$('logo').classList.add('talk');u.onend=()=>$('logo').classList.remove('talk');speechSynthesis.speak(u)}catch(e){}
+ try{const u=new SpeechSynthesisUtterance(text);u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/en/i.test(v.lang)&&/female|samantha|zira|jenny|aria|serena|karen|moira/i.test(v.name));if(v)u.voice=v;speechSynthesis.cancel();u.onstart=()=>$('logo').classList.add('talk');u.onend=u.onerror=()=>{$('logo').classList.remove('talk');speakingUntil=Date.now()};speechSynthesis.speak(u)}catch(e){}
 }
-function stopSpeak(){try{tts?tts.stop():speechSynthesis.cancel()}catch(e){}}
+function stopSpeak(){speakingUntil=Date.now();try{tts?tts.stop():speechSynthesis.cancel()}catch(e){}}
 function chime(){try{actx=actx||new AudioContext();const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.25,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+.5);o.connect(g).connect(actx.destination);o.start(t+i*.22);o.stop(t+i*.22+.55)})}catch(e){}}
+
+// Voice input outside claude.ai: Chrome/Edge speech recognition, wrapped to look like the claude.ai `dictation`
+// capability (start/stop/onPartial/onFinal/onState). Chrome sends the audio to Google to turn it into text.
+function browserDictation(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+ const h={p:[],f:[],s:[],e:[]};let rec=null;
+ const emit=(k,v)=>h[k].forEach(f=>{try{f(v)}catch(e){}});
+ return{
+  browser:true,
+  start(){return new Promise((ok,fail)=>{
+   if(rec)return ok();
+   const r=rec=new SR();let started=false,done=false,ended=false;
+   r.lang=/^en/i.test(navigator.language||'')?navigator.language:'en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+   r.onstart=()=>{if(ended)return;started=true;emit('s',{state:'listening'});ok()};
+   r.onresult=e=>{let fin='',part='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else part+=x[0].transcript}
+    if(fin.trim()&&!done){done=true;emit('f',{text:fin.trim()})}else if(part.trim()&&!done)emit('p',{text:part.trim()})};
+   r.onerror=e=>{const c=['not-allowed','service-not-allowed'].includes(e.error)?'not_granted':e.error;if(started)emit('e',{code:c});else fail({code:c})};
+   r.onend=()=>{ended=true;if(rec===r)rec=null;if(!started)fail({code:'ended'});emit('s',{state:'idle'})};
+   try{r.start()}catch(err){rec=null;fail({code:'start_failed'})}
+  })},
+  stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()},
+  onPartial(f){h.p.push(f)},onFinal(f){h.f.push(f)},onState(f){h.s.push(f)},onError(f){h.e.push(f)}
+ };
+}
 
 /* ---------- understanding ---------- */
 const NEG=new Set(['no','not',"don't",'dont','without','remove','except',"haven't",'havent','out','ran','none','never']);
@@ -465,7 +494,7 @@ async function handle(text,via,it){
  S.heard=text;
  if(!it){it=parse(text);if(!it)it=await askClaude(text)}
  log('u',text,via+(it?` → ${it.i}${it.viaLLM?' (via Claude)':''}`:' → not understood'));
- if(!it){unknown();return}
+ if(!it){if(via==='voice'&&prefs.hands){render();return}unknown();return}  // hands-free: stay quiet about background talk
  if(it.viaLLM&&['off','restart','yes'].includes(it.i)&&S.state!=='welcome'){
   S.pending=it;
   say(it.i==='off'?'Just to check: is the heat turned off now?':it.i==='yes'?`Just to check: ${phaseQuestion()||'is that a yes?'}`:'Do you want to stop and choose another recipe?');return;
@@ -756,6 +785,8 @@ function render(){
  $('tSpeed').innerHTML=`<span>Timers</span> <b>${prefs.speed>1?'20× faster':'Real time'}</b>`;
  $('tLLM').innerHTML=`<span>Claude intent check</span> <b>${!sample?'Unavailable':prefs.llm?'On':'Off'}</b>`;
  $('tAI').innerHTML=`<span>AI recipes</span> <b>${!sample?'Unavailable':prefs.ai?'On':'Off'}</b>`;
+ $('tHands').innerHTML=`<span>Hands-free listening</span> <b>${!dict?'Unavailable':prefs.hands?'On':'Off'}</b>`;
+ micLabel();
  drawTimers();
  const {log:_l,...rest}=S;$('json').textContent=JSON.stringify(rest,null,2);
  save();
@@ -792,13 +823,33 @@ $('tSize').onclick=()=>{prefs.size=prefs.size>1?1:1.25;render()};
 $('tSpeed').onclick=()=>{prefs.speed=prefs.speed>1?1:20;render()};
 $('tLLM').onclick=()=>{prefs.llm=!prefs.llm;render()};
 $('tAI').onclick=()=>{prefs.ai=!prefs.ai;render()};
+$('tHands').onclick=()=>{if(!dict)return;prefs.hands=!prefs.hands;micRetryAt=0;if(!prefs.hands&&listening)dict.stop().catch(()=>{});render()};
 $('copy').onclick=()=>{const t=S.log.map(e=>`[${e.at}] ${e.who==='u'?'User':'Cheffy'}: ${e.text}${e.meta?`  (${e.meta})`:''}`).join('\n');navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied'},()=>{$('copy').textContent='Copy blocked'});setTimeout(()=>$('copy').textContent='Copy transcript',1600)};
 $('mic').onclick=()=>{
  if(!dict)return;
+ if(prefs.hands){prefs.hands=false;if(listening)dict.stop().catch(()=>{});render();return}  // on-screen off switch for hands-free
  if(listening){dict.stop().catch(()=>{});return}
  stopSpeak();
- dict.start().catch(err=>{const c=err&&(err.code||err.reason)||'';if(c==='not_granted'){dict=null;$('mic').hidden=true;$('voiceNote').textContent='Microphone was declined, so use the buttons or type.'}});
+ dict.start().catch(micErr);
 };
+function micErr(err){
+ const c=err&&(err.code||err.reason||err.error)||err||'';
+ if(c==='not_granted'){dict=null;prefs.hands=false;$('mic').hidden=true;$('voiceNote').textContent='Microphone was declined, so use the buttons or type.';render();return}
+ if(c==='network'){$('voiceNote').textContent='Voice input lost its connection. Check the internet, or use the buttons or type.'}
+ if(c&&!['no-speech','aborted'].includes(c))micRetryAt=Date.now()+4000;  // don't hammer the mic after an error
+}
+function micLabel(){
+ const m=$('mic');if(!m)return;
+ m.classList.toggle('on',listening);m.classList.toggle('hf',prefs.hands&&!!dict);
+ m.querySelector('span').textContent=listening?(prefs.hands?'Listening hands-free · tap to stop':'Listening… tap to stop'):(prefs.hands?'Hands-free on · tap to stop':'Tap and speak');
+}
+// Hands-free: start listening again whenever Cheffy is quiet.
+setInterval(()=>{
+ if(!prefs.hands||!dict||listening||micStarting||document.hidden)return;
+ if(Date.now()<Math.max(speakingUntil+700,micRetryAt))return;
+ micStarting=true;
+ dict.start().catch(micErr).finally(()=>{micStarting=false});
+},300);
 
 S.caption=S.canResume?'Welcome back. You were in the middle of a recipe. Would you like to resume?':'Hello, I am Cheffy. Shall we start cooking?';
 lastSpoken=S.caption;
@@ -807,18 +858,22 @@ render();renderLog();
 setInterval(tick,250);
 window.__cheffy={get S(){return S},handle};
 
+function useDict(d){
+ dict=d;$('mic').hidden=false;
+ $('voiceNote').textContent=d.browser?'Voice input uses Chrome’s speech recognition, which sends audio to Google. Tap “Tap and speak”, or turn on hands-free listening below.':'Or tap “Tap and speak” on the tablet to talk to Cheffy.';
+ d.onPartial(({text})=>{$('heard').textContent=`Listening: “${text}”`});
+ d.onFinal(({text})=>{d.stop().catch(()=>{});handle(text,'voice')});
+ d.onState(({state})=>{listening=state==='listening';if(listening&&Date.now()<speakingUntil)d.stop().catch(()=>{});micLabel()});
+ if(d.onError)d.onError(micErr);
+ render();
+}
+function noDict(){const b=browserDictation();if(b)useDict(b);else $('voiceNote').textContent='Voice input needs Chrome, Edge or the Claude app. Use the buttons or type.'}
 (async()=>{
  const c=window.claude;
- if(!c||!c.use){$('voiceNote').textContent='Voice input is not available here. Use the buttons or type.';return}
- c.use('tts').then(t=>{if(t){tts=t;t.onState(({state})=>$('logo').classList.toggle('talk',state==='speaking'))}}).catch(()=>{});
+ if(!c||!c.use)return noDict();
+ c.use('tts').then(t=>{if(t){tts=t;t.onState(({state})=>{const on=state==='speaking';$('logo').classList.toggle('talk',on);speakingUntil=on?Date.now()+60000:Date.now()})}}).catch(()=>{});
  c.use('sample').then(sm=>{sample=sm;render()}).catch(()=>{});
- c.use('dictation').then(d=>{
-  if(!d){$('voiceNote').textContent='Voice input needs Chrome or the Claude desktop app. Use the buttons or type.';return}
-  dict=d;$('mic').hidden=false;$('voiceNote').textContent='Or tap “Tap and speak” on the tablet to talk to Cheffy.';
-  d.onPartial(({text})=>{$('heard').textContent=`Listening: “${text}”`});
-  d.onFinal(({text})=>{d.stop().catch(()=>{});handle(text,'voice')});
-  d.onState(({state})=>{listening=state==='listening';const m=$('mic');m.classList.toggle('on',listening);m.querySelector('span').textContent=listening?'Listening… tap to stop':'Tap and speak'});
- }).catch(()=>{$('voiceNote').textContent='Voice input is not available here. Use the buttons or type.'});
+ c.use('dictation').then(d=>d?useDict(d):noDict()).catch(noDict);
 })();
 }
 </script>
