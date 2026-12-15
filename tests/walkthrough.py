@@ -52,6 +52,11 @@ SCENARIOS = {
     "start", "I have beef and broccoli", "EXPECT pantry", "That's all", "EXPECT pantry",
     "I have pasta, tomatoes and chicken", "No garlic", "SHOT", "That's all", "EXPECT time",
     "No rush", "Something easy", "EXPECT suggest"],
+  # Foods not on any list are named back, and two-word foods are not read as one of Cheffy's ingredients.
+  "compound_and_unlisted": [
+    "start", "I have peanut butter, coconut milk and breadcrumbs", "EXPECT pantry",
+    "I have mango and chicken thighs", "No kohlrabi", "I have chicken stock", "SHOT",
+    "That's all", "EXPECT time"],
 }
 
 # A recipe as Claude might return it. It leaves the front burner on and puts a burner-off inside a
