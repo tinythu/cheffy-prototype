@@ -9,7 +9,7 @@ Group project, Tampere University. Team: Khanh Dinh, Yue (Dora) Du, Lisa Thanh T
 ## Try it
 
 - **Live demo:** https://tinythu.github.io/cheffy-prototype/
-- **claude.ai version (with AI recipes):** https://claude.ai/artifact/FqgR5VdEtDEQeYjo6UhV7d (only people it has been shared with can open it)
+- **claude.ai version (with AI recipes):** https://claude.ai/artifact/FqgR5VdEtDEQeYjo6UhV7d (currently the mic feature and AI feature doesn't work with claude artifact unless you are on claude team plan)
 - **Locally:** download or clone the repo and open `index.html` in Chrome. No install or build step is needed.
 
 Talk to Cheffy with the big touch buttons, or type what the user says in the **test console** on the right. The console also lets you mute the voice (Erik's noisy kitchen), switch to extra-large text (Martha), simulate a doorbell interruption (Lin), turn on hands-free listening, speed up timers, turn [AI recipes](#ai-written-recipes-claudeai-only) on or off, and copy the transcript.
