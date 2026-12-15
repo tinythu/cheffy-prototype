@@ -75,13 +75,14 @@ python3 tests/walkthrough.py          # all scenarios
 python3 tests/walkthrough.py lin      # one scenario
 ```
 
-The scenarios cover the three personas, voice input (`voice_tap_to_talk`, `voice_hands_free`, with a fake microphone), "show all recipes", foods without recipes (`unknown_ingredients`) and AI recipes (`ai_recipe`, `ai_recipe_no_heat`). The AI scenarios use a fake Claude that returns a fixed recipe, so they run locally; they check Cheffy's handling of the recipe, not the quality of real Claude recipes.
+The scenarios cover the three personas, voice input (`voice_tap_to_talk`, `voice_hands_free`, `voice_safety_confirm`, with a fake microphone), "show all recipes", foods without recipes (`unknown_ingredients`) and AI recipes (`ai_recipe`, `ai_recipe_no_heat`). The AI scenarios use a fake Claude that returns a fixed recipe, so they run locally; they check Cheffy's handling of the recipe, not the quality of real Claude recipes.
 
 ## Notes
 
 - Cheffy's own recipes are sample content written for the prototype and have not been reviewed by a dietitian. AI-written recipes have not been reviewed at all.
 - **Voice input** works on claude.ai (Claude's dictation) and, anywhere else, in Chrome or Edge (the browser's own speech recognition, which sends audio to Google: mention this in consent information for user tests). Firefox and most Safari versions have no voice input; use the buttons or type.
   - **Tap and speak**: tap the mic button before each sentence.
-  - **Hands-free listening** (test console, off by default and off again after each reload): the mic stays on whenever Cheffy is not talking, so Lin can say "Pause" without touching the screen. The mic button shows it is on and turns it off with one tap. Speech Cheffy doesn't understand gets no spoken reply, but background talk containing words like "yes", "sure" or "it is" can still count as a yes.
+  - **Hands-free listening** (test console, off by default and off again after each reload): the mic stays on whenever Cheffy is not talking, so Lin can say "Pause" without touching the screen. The mic button shows it is on and turns it off with one tap. Speech Cheffy doesn't understand gets no spoken reply.
+  - **Spoken yes to a safety question is checked once more.** Background talk with words like "sure" or "it is" can sound like yes. So when the answer to "Is the pan hot?", "Is the burner off now?" or the final stove check comes by voice, Cheffy shows what it heard and asks again: *"I heard “what a lovely day it is”. Just to check: Is the pan hot? Say yes, or tap Yes."* A tap, or a clear statement like "I turned it off", needs no second check.
 - Cheffy's Claude voice, the Claude intent check and AI recipes work only when the page is opened as a published claude.ai artifact. Opened anywhere else, Cheffy speaks with the browser's built-in voice.
 - The emergency number shown is 112 (Finland).
