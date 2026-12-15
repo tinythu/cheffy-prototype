@@ -833,7 +833,7 @@ function choices(){
  if(s==='safety')return[{l:'I turned it off',it:{i:'off'},p:1,s:1},{l:'Staying here',it:{i:'staying'},n:1},{l:'Need help',it:{i:'needhelp'},s:1}];
  if(s==='paused')return S.heat.length?[{l:'I turned it off',it:{i:'off'},s:1},{l:'Resume',it:{i:'resume'},p:1}]:[{l:'Resume',it:{i:'resume'},p:1}];
  if(s==='recap'){const last=S.step>=R().steps.length-1;return[{l:`Review step ${S.step+1}`,it:{i:'review'}},{l:'Not sure',it:{i:'notsure'}},{l:last?'Continue to stove check':`Continue to step ${S.step+2}`,it:{i:'resume'},p:1}]}
- if(s==='finish')return[{l:'Not yet',it:{i:'no'}},{l:'Need help',it:{i:'needhelp'},s:1},{l:'Yes, everything is off',it:{i:'off'},p:1,s:1}];
+ if(s==='finish')return[{l:'Not yet',it:{i:'no'},n:1},{l:'Need help',it:{i:'needhelp'},s:1},{l:'Yes, everything is off',it:{i:'off'},p:1,s:1}];
  if(s==='done')return[{l:'Cook something else',it:{i:'restart'},p:1}];
  if(s==='restart'){
   const k={l:cooking(S.rs.back)?'Keep cooking':'Keep going',it:{i:'keep'}};
