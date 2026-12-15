@@ -423,7 +423,8 @@ function parse(raw){
  if(h(/ (how long|time left|how much time is left|minutes left) /))return{i:'timeleft'};
  if(h(/ (temperature|how hot|what heat|which heat|what setting) /))return{i:'heatinfo'};
  // state-specific
- if(['pantry','suggest','preview'].includes(s)&&h(/ (ask claude|claude|ai recipe|another ai idea|try ai|write (me )?a recipe|make (me )?(up )?a recipe|new recipe|invent|recipe with what i have|use what i have) /))return{i:'airecipe'};
+ if(s==='pantry'&&h(/ (set time and difficulty|set time|choose time and difficulty) /))return{i:'next'};
+ if(['pantry','suggest','preview'].includes(s)&&h(/ (suggest (me )?(a )?recipe( now)?|ask claude|claude|ai recipe|another ai idea|try ai|write (me )?a recipe|make (me )?(up )?a recipe|new recipe|invent|recipe with what i have|use what i have) /))return{i:'airecipe'};
  if(s==='welcome'||s==='pantry'){
   const c=catScan(' '+raw.toLowerCase().replace(/[’]/g,"'").replace(/[,;]/g,' , ').replace(/[^a-z0-9', ]/g,' ').replace(/\s+/g,' ')+' ',true);
   if(c.add.length||c.rem.length||c.other.length||c.otherNo.length)return{i:'ings',...c};
@@ -511,7 +512,7 @@ async function askAIRecipe(automatic=false){
  if(!aiOK()){say('AI recipes are unavailable. You can still use the built-in recipes.');return}
  if(S.busy)return;
  const have=pantry();
- if(!have.length){say('Tell me what you have first, and then Claude can write a recipe with it.');return}
+ if(!have.length){say('Tell me what ingredients you have first.');return}
  const controller=request=new AbortController();
  S.busy=true;
  say(`I’m finding a recipe using ${join(have)}. This takes a few seconds.`);
@@ -620,7 +621,7 @@ function dispatch(it){
   if(!['restart','changeings','changetime','prev','pick'].includes(i))return say('I’m still finding a recipe.');
   cancelRecipe();
  }
- if(i==='airecipe'&&['suggest','preview'].includes(S.state))return askAIRecipe();
+ if(i==='airecipe'&&['pantry','suggest','preview'].includes(S.state))return askAIRecipe();
  if(i==='restart'&&!['welcome','done','restart'].includes(S.state))return askRestart(it.how);
  const f=FLOW[S.state];
  if(f&&f(it)!==false)return;
@@ -628,6 +629,9 @@ function dispatch(it){
  unknown();
 }
 const them=a=>a.length>1||/[^su]s$/.test(a[0])?'them':'it';
+function pantryPrompt(){
+ return aiOK()?'Say “Suggest a recipe now” or “Set time and difficulty”.':'Say “Set time and difficulty” when you are ready.';
+}
 function addIngs(it){
  const add=it.add.filter(x=>!S.have.includes(x)),rem=it.rem.filter(x=>S.have.includes(x)||true);
  S.have=[...new Set([...S.have,...it.add])].filter(x=>!it.rem.includes(x));
@@ -638,7 +642,7 @@ function addIngs(it){
  S.other=[...new Set([...(S.other||[]),...oth])].filter(x=>!othNo.includes(x));
  if(oth.length)txt+=aiOK()?join(oth)+'. ':join(oth)+' are outside my built-in recipes. ';
  if(othNo.length)txt+='Okay, no '+join(othNo)+'. ';
- txt+=pantry().length?'Anything else? Say That\'s all when you are done.':'Is there anything else? You can also tap what you have, or say Show all recipes.';
+ txt+=pantry().length?'Anything else? '+pantryPrompt():'Is there anything else? You can also tap what you have, or say Show all recipes.';
  S.state='pantry';say(txt.charAt(0).toUpperCase()+txt.slice(1));
 }
 const FLOW={
@@ -654,7 +658,7 @@ const FLOW={
  pantry(it){
   if(it.i==='ings')return addIngs(it);
   if(it.i==='showall'){S.any=true;S.have=[];S.other=[];return go('time')}
-  if(['next','yes','ack','airecipe'].includes(it.i)){
+  if(['next','yes','ack'].includes(it.i)){
    if(!S.have.length&&!(aiOK()&&S.other.length))return say('Tell me an ingredient I can use, or say Show all recipes.');
    S.any=false;return go('time')
   }
@@ -850,7 +854,7 @@ function go(state){
  if(['pantry','time','level'].includes(state)){S.ai=null;S.recipe=null;S.sugg=[]}
  if(state==='pantry'){S.any=false;S.mins=null;S.lvl=null}
  S.state=state;S.helpShown=false;const r=R();
- if(state==='pantry')say(pantry().length?`You have ${join(pantry())}. Anything else? Say That's all when you are done.`:"Great! What do you have in the kitchen? Tell me, or tap what you have.");
+ if(state==='pantry')say(pantry().length?`You have ${join(pantry())}. Anything else? ${pantryPrompt()}`:"Great! What do you have in the kitchen? Tell me, or tap what you have.");
  else if(state==='time')say(`${S.any?'Okay, I will show you everything. ':'Thank you. '}How much time do you have for cooking?`);
  else if(state==='level')say(`${S.mins>=999?'No rush':`${S.mins>=60?(S.mins/60===1?'An hour':S.mins/60+' hours'):S.mins+' minutes'}`}. And should it be easy, medium or hard?`);
  else if(state==='suggest'){
@@ -897,7 +901,11 @@ function choices(){
  if(S.pending)return[{l:'Yes',it:{i:'yes'},p:1},{l:'No',it:{i:'no'}}];
  if(s==='welcome')return S.canResume?[{l:'Resume where I was',it:{i:'resume'},p:1},{l:'Start something new',it:{i:'start'}}]:[{l:'Start cooking',it:{i:'start'},p:1}];
  if(S.busy&&s!=='suggest')return[{l:'Cancel',it:{i:'cancelai'}}];
- if(s==='pantry')return[{l:'Show all recipes',it:{i:'showall'}},{l:"That's all",d:'Choose time and difficulty',it:{i:'next'},p:1}];
+ if(s==='pantry')return[
+  {l:'Show all recipes',it:{i:'showall'}},
+  ...(aiOK()&&pantry().length?[{l:'Suggest a recipe now',d:'Quick suggestion without additional questions',it:{i:'airecipe'}}]:[]),
+  {l:'Set time and difficulty',d:'Personalised suggestions',it:{i:'next'},p:1}
+ ];
  if(s==='time')return[[15,'15 min'],[30,'30 min'],[45,'45 min'],[999,'An hour or more']].map(([m,l])=>({l,it:{i:'time',m:m===999?60:m}}));
  if(s==='level')return[[1,'Easy','Few steps'],[2,'Medium','Some timing'],[3,'Hard','Two things at once']].map(([l,n,d])=>({l:n,d,it:{i:'level',l}}));
  if(s==='suggest')return[{l:'Change time or level',it:{i:'changetime'}},{l:'Change ingredients',it:{i:'changeings'}},...(aiOK()&&!S.any&&!S.busy?[{l:'Try AI recipe',d:'Written by AI, not reviewed',it:{i:'airecipe'}}]:[])];
@@ -982,7 +990,7 @@ function render(){
 function tries(){
  const s=S.state;
  if(s==='step')return({pre:["Yes, it's hot",'Not yet','How can I tell?'],ask:["Yes, it's in",'Not yet','I don\'t need a timer'],off:["I've turned it off",'Not yet']}[S.phase]||['Next','Say that again','How do I do that?','How long is left?','Hang on, someone is at the door','How much oil?','Go back']);
- return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','I have pasta and tomatoes','I have mango and peanut butter','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:[...(S.sugg.length?['The first one']:[]),'Something quicker','Change ingredients',...(aiOK()&&!S.any?['Try AI recipe']:[])],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],restart:S.rs&&S.rs.ph==='off'?["I've turned it off",'Not yet','Keep cooking']:['Start from the beginning','Another recipe','Never mind, keep cooking'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
+ return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','I have pasta and tomatoes','I have mango and peanut butter','Just show me everything',...(aiOK()&&pantry().length?['Suggest a recipe now']:[]),'Set time and difficulty'],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:[...(S.sugg.length?['The first one']:[]),'Something quicker','Change ingredients',...(aiOK()&&!S.any?['Try AI recipe']:[])],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],restart:S.rs&&S.rs.ph==='off'?["I've turned it off",'Not yet','Keep cooking']:['Start from the beginning','Another recipe','Never mind, keep cooking'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
 }
 function drawTimers(){
  $('timers').innerHTML=S.timers.map(t=>`<div class="tm ${t.running?'':'done'}">${esc(t.n)} timer <b>${t.running?fmt(left(t)):'Done'}</b>${t.running&&t.flip&&!t.flipDone?`<small>reminder at ${t.flip.at}:00</small>`:''}</div>`).join('');

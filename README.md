@@ -12,7 +12,9 @@ Open the link above in Chrome or Edge. For voice input, tap **Tap and speak** be
 
 1. Tap **Start cooking** or say “Hey Cheffy, I’d like to cook today.”
 2. Select **Potatoes**, **Rice**, **Butter** and **Dill**, or say “I have potatoes, rice, butter and dill.” Check the readback. Tap a selected ingredient again to remove it.
-3. Choose **That's all**, then **45 min** and **Medium**. With **AI recipes** on, Cheffy automatically requests a recipe. Allow a few seconds. The dish can vary between attempts.
+3. Choose one of two paths.
+   - **Suggest a recipe now** opens an AI recipe preview directly, with no extra questions. Skip to step 5.
+   - **Set time and difficulty** asks for your preferences. Choose **45 min** and **Medium** to see personalised suggestions.
 4. Tap a recipe or say “The first one.” Check the ingredients, time and safety notes. AI recipes are marked **Not reviewed**.
 5. Say “I’m ready” to begin. Try “Repeat,” “More help” or “Next.” When Cheffy asks whether to start a timer, answer as part of the simulation. Watch for the named timer and alert.
 6. Tap **Pause** or **Simulate doorbell (Lin)**. Answer any simulated stove question, then say “I’m back.” Choose **Review** to revisit the interrupted step before continuing.
@@ -24,7 +26,7 @@ Open the link above in Chrome or Edge. For voice input, tap **Tap and speak** be
 |---|---|
 | Speak without tapping each time | Turn on **Hands-free listening** in the test console. Tap the microphone to stop. Hands-free mode resets on reload. |
 | Adjust the display or sound | Use **Text size**, **Screen colours** or **Cheffy's voice**. Muting speech keeps the captions visible. |
-| Try a recipe without AI | Turn **AI recipes** off, select **Chicken**, **That's all**, **30 min** and **Easy**. Choose **Pan-fried chicken**. |
+| Try a recipe without AI | Turn **AI recipes** off, select **Chicken**, **Set time and difficulty**, **30 min** and **Easy**. Choose **Pan-fried chicken**. |
 | Recover from “No matching recipe” | Wait a minute and tap **Try AI recipe** if available. You can also change the ingredients, time or difficulty. The hosted service limits repeated requests, and an invalid AI response can produce the same message. |
 | Browse without entering ingredients | Choose **Show all recipes**. This bypasses pantry filtering and shows up to three ranked built-in suggestions. |
 | Use Cheffy if the microphone is unavailable | Check browser microphone permissions or use the touch buttons and text console. |
@@ -33,7 +35,7 @@ Open the link above in Chrome or Edge. For voice input, tap **Tap and speak** be
 
 Cheffy compares your pantry, available time and difficulty with six built-in recipes. It assumes oil, salt, pepper and water are available. You can also speak or type foods outside the button list.
 
-With AI enabled, Cheffy requests one additional recipe. The server sends ingredient names, time and difficulty to Groq. The browser checks the returned ingredient list, time, difficulty and step structure before showing a suggestion. If generation fails, matching built-in recipes can still appear. There is no automatic retry or recipe cache.
+With AI enabled, the quick option requests one easy recipe without asking for a time limit. The personalised option requests one AI recipe alongside any matching built-in recipes. The server sends ingredient names, time and difficulty to Groq. The browser checks the returned ingredient list, time, difficulty and step structure before showing a suggestion. If generation fails, matching built-in recipes can still appear. There is no automatic retry or recipe cache.
 
 The browser handles command matching, timers and step progression. Voice recognition may send audio to the browser’s speech provider. Session progress and preferences are stored locally. Use sample data and explain this to participants before testing.
 
