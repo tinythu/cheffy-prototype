@@ -103,6 +103,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 .rcp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .rcp button{border-radius:18px;border:2px solid var(--edge);background:var(--brand2);color:var(--sink);text-align:left;padding:16px;min-height:170px;display:flex;flex-direction:column;gap:6px}
 .rcp button svg{width:64px;height:48px}
+.ic-m{fill:light-dark(#2a1748,#a99cc0)}.ic-b{fill:var(--edge)}
 .rcp b{font-size:1.2em;line-height:1.15}
 .rcp span{color:var(--smute)}
 .rcp em{font-style:normal;font-weight:700;color:var(--ok)}
@@ -273,10 +274,10 @@ const RECIPES={
 };
 for(const r of Object.values(RECIPES))r.used=[...new Set(r.steps.filter(s=>s.on).map(s=>s.on))];
 const ICON={
- pot:'<svg viewBox="0 0 64 48"><path d="M6 22h52l-5 18a6 6 0 0 1-6 4H17a6 6 0 0 1-6-4z" fill="#5b1fa8"/><ellipse cx="32" cy="22" rx="26" ry="5" fill="#f6a58a"/><path d="M22 14c0-4 4-4 4-8M32 14c0-4 4-4 4-8M42 14c0-4 4-4 4-8" stroke="#b9abd0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
- pan:'<svg viewBox="0 0 64 48"><ellipse cx="26" cy="30" rx="22" ry="11" fill="#2a1748"/><ellipse cx="26" cy="28" rx="18" ry="8" fill="#ffd23f"/><ellipse cx="22" cy="27" rx="7" ry="4" fill="#e7a24a"/><rect x="46" y="25" width="17" height="5" rx="2.5" fill="#5b1fa8"/></svg>',
- wok:'<svg viewBox="0 0 64 48"><path d="M4 24h48a24 18 0 0 1-48 0z" fill="#2a1748"/><circle cx="18" cy="22" r="4" fill="#f39c3d"/><circle cx="30" cy="21" r="4" fill="#f6efe0"/><circle cx="40" cy="23" r="3.5" fill="#f39c3d"/><rect x="50" y="20" width="13" height="5" rx="2.5" fill="#5b1fa8"/></svg>',
- oven:'<svg viewBox="0 0 64 48"><rect x="8" y="4" width="48" height="42" rx="5" fill="#5b1fa8"/><rect x="14" y="14" width="36" height="24" rx="3" fill="#ffd23f"/><rect x="18" y="26" width="28" height="6" rx="2" fill="#e7a24a"/><circle cx="18" cy="9" r="2" fill="#fff"/><circle cx="26" cy="9" r="2" fill="#fff"/></svg>',
+ pot:'<svg viewBox="0 0 64 48"><path d="M6 22h52l-5 18a6 6 0 0 1-6 4H17a6 6 0 0 1-6-4z" class="ic-b"/><ellipse cx="32" cy="22" rx="26" ry="5" fill="#f6a58a"/><path d="M22 14c0-4 4-4 4-8M32 14c0-4 4-4 4-8M42 14c0-4 4-4 4-8" stroke="#b9abd0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+ pan:'<svg viewBox="0 0 64 48"><ellipse cx="26" cy="30" rx="22" ry="11" class="ic-m"/><ellipse cx="26" cy="28" rx="18" ry="8" fill="#ffd23f"/><ellipse cx="22" cy="27" rx="7" ry="4" fill="#e7a24a"/><rect x="46" y="25" width="17" height="5" rx="2.5" class="ic-b"/></svg>',
+ wok:'<svg viewBox="0 0 64 48"><path d="M4 24h48a24 18 0 0 1-48 0z" class="ic-m"/><circle cx="18" cy="22" r="4" fill="#f39c3d"/><circle cx="30" cy="21" r="4" fill="#f6efe0"/><circle cx="40" cy="23" r="3.5" fill="#f39c3d"/><rect x="50" y="20" width="13" height="5" rx="2.5" class="ic-b"/></svg>',
+ oven:'<svg viewBox="0 0 64 48"><rect x="8" y="4" width="48" height="42" rx="5" class="ic-b"/><rect x="14" y="14" width="36" height="24" rx="3" fill="#ffd23f"/><rect x="18" y="26" width="28" height="6" rx="2" fill="#e7a24a"/><circle cx="18" cy="9" r="2" fill="#fff"/><circle cx="26" cy="9" r="2" fill="#fff"/></svg>',
  toast:'<svg viewBox="0 0 64 48"><rect x="6" y="18" width="52" height="24" rx="6" fill="#d79b55"/><rect x="10" y="22" width="44" height="16" rx="4" fill="#f3d3a0"/><path d="M14 22c4-8 10-4 14-8s12 0 16 2 8 0 8 6z" fill="#ffd23f"/></svg>'};
 const RAIL=[['welcome restart','Start'],['pantry','Ingredients'],['time level','Time & level'],['suggest','Recipe ideas'],['preview','Preview'],['step','Walkthrough'],['safety paused','Pause check'],['recap','Recap'],['finish','Final stove check'],['done','Done']];
 
