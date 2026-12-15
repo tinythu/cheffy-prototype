@@ -64,12 +64,12 @@ SCENARIOS = {
     "Next", "Next", "Next", "Not yet", "Yes it is", "Yes", "FAST0.4", "Got it", "Next", "Next",
     "Yes", "FAST0", "Got it", "Next", "Yes it's off", "Next", "Yes", "EXPECT done"],
   "ai_recipe": [
-    "start", "I have pasta and tomatoes", "Set time and difficulty", "EXPECT time", "20 minutes", "Easy", "WAIT", "EXPECT suggest", "The first one", "WAIT",
+    "start", "I have pasta and tomatoes", "That's all", "EXPECT time", "20 minutes", "Easy", "WAIT", "EXPECT suggest", "The first one", "WAIT",
     "EXPECT preview", "SHOT", "I'm ready", "EXPECT step/do", "Next", "EXPECT step/pre", "Yes", "Yes", "EXPECT step/do",
     "FAST0", "Got it", "Next", "EXPECT step/off", "Yes it's off", "Next", "Next", "Next", "EXPECT step/off",
     "Yes it's off", "Next", "EXPECT finish", "Yes, everything is off", "EXPECT done"],
   "ai_recipe_no_heat": [
-    "start", "I have tomatoes", "Suggest a recipe now", "WAIT", "EXPECT preview", "I'm ready", "Next", "Pause", "I'm back",
+    "start", "I have tomatoes", "Ask Claude", "WAIT", "EXPECT preview", "I'm ready", "Next", "Pause", "I'm back",
     "Carry on", "EXPECT finish", "Not yet", "EXPECT finish", "Yes, everything is off", "EXPECT done"],
   # Start over mid-cook: Cheffy asks first, "Keep cooking" returns to the step, and with a burner on
   # it waits for an explicit burner-off answer before clearing the recipe.
@@ -89,7 +89,7 @@ SCENARIOS = {
     "start", "I have chicken", "Start over", "EXPECT restart", "No", "EXPECT pantry",
     "That's all", "45 minutes", "Start from the beginning", "Yes", "EXPECT pantry"],
   "ai_recipe_known_foods": [
-    "start", "I have chicken and potatoes", "Suggest a recipe now", "WAIT", "EXPECT preview"],
+    "start", "I have chicken and potatoes", "Ask Claude", "WAIT", "EXPECT preview"],
   "unknown_ingredients": [
     "start", "I have beef and broccoli", "EXPECT pantry", "That's all", "EXPECT pantry",
     "I have pasta, tomatoes and chicken", "No garlic", "SHOT", "That's all", "EXPECT time",

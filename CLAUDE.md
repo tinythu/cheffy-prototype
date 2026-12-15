@@ -85,7 +85,7 @@ Ingredient ids must exist in `CAT` or `STAPLE`. `used` (burners for the final ch
 
 ### AI recipes
 
-See README for setup. Read server secrets from the environment in `api/recipe.mjs`. Never commit keys. Run `python3 tests/recipe_service.py` as well as the walkthroughs. The browser requests one suggestion directly from the pantry or after difficulty selection, validates its pantry list with `matchesPantry()`, then passes it through `cleanAI()`. Keep warnings and explicit heat confirmations intact.
+See README for setup. Read server secrets from the environment in `api/recipe.mjs`. Never commit keys. Run `python3 tests/recipe_service.py` as well as the walkthroughs. The browser requests one suggestion after difficulty selection, validates its pantry list with `matchesPantry()`, then passes it through `cleanAI()`. Keep warnings and explicit heat confirmations intact.
 
 ## Platform notes
 

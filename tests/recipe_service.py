@@ -53,15 +53,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Provider) as mock:
             page.click('[data-c="0"]')
             for food in ('potato','rice','butter','dill'):
                 page.click(f'[data-cat="{food}"]')
-            assert page.locator('#ch').get_by_text('Suggest a recipe now').is_visible()
-            page.locator('#ch button').filter(has_text="Set time and difficulty").click()
-            assert page.evaluate('__cheffy.S.state') == 'time' and not calls
+            page.get_by_text("That's all",exact=True).first.click()
             page.click('[data-c="2"]')
             page.click('[data-c="1"]')
             page.wait_for_selector('text=No matching recipe yet')
             assert page.locator('[data-pick]').count()==0
             assert calls == [dict(ingredients=['potatoes','rice','butter','dill'],minutes=45,level=2)]
-            assert page.locator('#ch').get_by_text('Try AI recipe').is_visible()
             page.click('text=Change time or level')
             page.click('[data-c="2"]')
             page.click('[data-c="1"]')
@@ -74,14 +71,6 @@ with ThreadingHTTPServer(('127.0.0.1',0),Provider) as mock:
             assert 'Dill potatoes' in page.inner_text('#body')
             assert 'Not reviewed' in page.inner_text('#body')
             assert 'test-secret' not in page.content()
-            page.click('#reset')
-            page.click('[data-c="0"]')
-            for food in ('potato','rice','butter','dill'):
-                page.click(f'[data-cat="{food}"]')
-            page.locator('#ch button').filter(has_text='Suggest a recipe now').click()
-            page.wait_for_function("__cheffy.S.state==='preview'")
-            assert calls[-1] == dict(ingredients=['potatoes','rice','butter','dill'],minutes=999,level=1)
-            assert 'Dill potatoes' in page.inner_text('#body')
             b.close()
             print('PASS: ingredient filtering, API, tap and speak, AI preview')
     finally:
