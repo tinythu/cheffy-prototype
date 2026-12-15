@@ -533,9 +533,11 @@ async function handle(text,via,it){
  }
  dispatch(it);
 }
-// The heat-safety question on screen right now, if any: preheat check, burner-off check, final stove check.
+// The heat-safety question on screen right now, if any: preheat check, burner-off check, final stove check,
+// and the burner-off check before starting over.
 function safetyQ(){
  if(S.state==='finish')return USED().length>1?`Are the ${join(USED()).toLowerCase()} all off?`:`Is the ${USED()[0].toLowerCase()} off?`;
+ if(S.state==='restart'&&S.rs&&S.rs.ph==='off'&&S.heat.length)return `${S.heat.length>1?'Are':'Is'} the ${join(S.heat).toLowerCase()} off?`;
  const st=ST();if(S.state!=='step'||!st)return '';
  if(S.phase==='pre')return st.pre.split(/(?<=\?)\s/)[0];
  if(S.phase==='off')return offQ(st);
