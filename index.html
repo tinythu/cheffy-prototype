@@ -193,10 +193,18 @@ details summary{cursor:pointer;font-weight:700;color:var(--soft)}
 <script>
 {
 /* ---------- data ---------- */
-const CAT={chicken:['Chicken',['chicken']],potato:['Potatoes',['potato','potatoe']],onion:['Onion',['onion']],egg:['Eggs',['egg']],salmon:['Salmon',['salmon','fish']],rice:['Rice',['rice']],carrot:['Carrots',['carrot']],soy:['Soy sauce',['soy']],bread:['Bread',['bread','toast']],butter:['Butter',['butter']],milk:['Milk',['milk']],cream:['Cream',['cream']],cheese:['Cheese',['cheese']],dill:['Dill',['dill']],stock:['Stock cube',['stock','cube','bouillon']],paprika:['Paprika',['paprika']],lemon:['Lemon',['lemon']]};
+const CAT={chicken:['Chicken',['chicken']],potato:['Potatoes',['potato','potatoe','potatos']],onion:['Onion',['onion']],egg:['Eggs',['egg']],salmon:['Salmon',['salmon','fish']],rice:['Rice',['rice']],carrot:['Carrots',['carrot']],soy:['Soy sauce',['soy']],bread:['Bread',['bread','toast']],butter:['Butter',['butter']],milk:['Milk',['milk']],cream:['Cream',['cream']],cheese:['Cheese',['cheese']],dill:['Dill',['dill']],stock:['Stock cube',['stock','cube','bouillon']],paprika:['Paprika',['paprika']],lemon:['Lemon',['lemon']]};
 const STAPLE={oil:['Oil',['oil']],salt:['Salt and pepper',['salt','pepper']],water:['Water',['water']]};
 // Foods Cheffy recognises but has no recipes for yet: named back to the user instead of "I didn't catch that".
-const OTHER=['beef','steak','mince','pork','bacon','ham','sausage','lamb','turkey','duck','tuna','cod','prawn','shrimp','tofu','bean','lentil','chickpea','pasta','spaghetti','noodle','couscous','quinoa','oat','flour','tortilla','tomato','broccoli','cauliflower','cabbage','spinach','lettuce','cucumber','courgette','zucchini','mushroom','garlic','ginger','leek','celery','pea','corn','sweetcorn','aubergine','eggplant','avocado','apple','banana','orange','berries','strawberries','blueberries','lime','yoghurt','yogurt','herring','beetroot','kale','parsley','basil','chilli','chili','honey','sugar','jam','sour cream','cottage cheese','rye bread'];
+const OTHER=['beef','steak','mince','pork','bacon','ham','sausage','lamb','turkey','duck','tuna','cod','prawn','shrimp','tofu','bean','lentil','chickpea','pasta','spaghetti','noodle','couscous','quinoa','oat','flour','tortilla','tomato','broccoli','cauliflower','cabbage','spinach','lettuce','cucumber','courgette','zucchini','mushroom','garlic','ginger','leek','celery','pea','corn','sweetcorn','aubergine','eggplant','avocado','apple','banana','orange','berries','strawberries','blueberries','lime','yoghurt','yogurt','herring','beetroot','kale','parsley','basil','chilli','chili','honey','sugar','jam','sour cream','cottage cheese','rye bread',
+ // two-word foods that contain one of Cheffy's ingredient names but are something else
+ 'sweet potato','peanut butter','coconut milk','coconut cream','oat milk','almond milk','soy milk','soya milk','fish sauce','fish finger','fish cake','fishcake','breadcrumb','bread crumb','rice noodle','egg noodle','rice vinegar','rice cake','ice cream','cream cheese','buttermilk','butter bean','onion powder','garlic powder','chicken nugget','potato chip'];
+// two-word names for one of Cheffy's own ingredients (so "chicken stock" is not read as chicken)
+const ALIAS={'chicken stock':'stock','vegetable stock':'stock','beef stock':'stock','fish stock':'stock','stock cube':'stock'};
+// words that are not foods; everything else the user lists is named back as a food Cheffy doesn't know
+const FILL=new Set(("i i'm im i've ive i'd id we we've weve you have has got get there there's theres is are was a an the some any of and or plus also with few little bit couple handful bag pack packet tin tins can jar box bottle piece pieces lot lots bunch my our in on fridge kitchen freezer cupboard pantry home at just only too as well still left leftover leftovers fresh frozen cooked raw cold "+
+ "think maybe hey cheffy hi hello today tonight please that's thats all it it's its yes yeah okay ok oh um uh er like would to cook cooking want make so but for dinner lunch breakfast supper food stuff things thing something everything nothing else no not don't dont without none ran out haven't havent never this that these those what use need one two three four five six half large small big "+
+ "gram grams g kilo kilos kg litre litres liter liters cup cups spoon spoons time question idea oil olive sunflower rapeseed vegetable salt pepper water thanks thank actually more sorry yet really").split(' '));
 const NAME=id=>(CAT[id]||STAPLE[id]||[id.charAt(0).toUpperCase()+id.slice(1)])[0];
 const LV=['','Easy','Medium','Hard'];
 const RECIPES={
@@ -326,24 +334,39 @@ function browserDictation(){
 
 /* ---------- understanding ---------- */
 const NEG=new Set(['no','not',"don't",'dont','without','remove','except',"haven't",'havent','out','ran','none','never']);
-function catScan(t){
- const w=t.trim().split(' '),add=[],rem=[],other=[],otherNo=[],used=new Set();
+function catScan(t,named){
+ // named: also name back words that are no known food ("I have mango" → mango), for the Ingredients screen
+ const w=t.trim().split(' '),add=[],rem=[],other=[],otherNo=[],used=new Set(),hit=new Set();
  const neg=ix=>w.slice(Math.max(0,ix-3),ix).some(x=>NEG.has(x));
- // foods without recipes first (longest first), so "sour cream" is not read as cream
- for(const f of [...OTHER].sort((a,b)=>b.length-a.length)){
-  const fw=f.split(' '),last=fw.length-1;
-  const ix=w.findIndex((_,i)=>fw.every((y,j)=>!used.has(i+j)&&(j<last?w[i+j]===y:[y,y+'s',y+'es'].includes(w[i+j]))));
-  if(ix<0)continue;
-  fw.forEach((_,j)=>used.add(ix+j));
-  (neg(ix)?otherNo:other).push([ix,w.slice(ix,ix+fw.length).join(' ')]);
- }
+ const plural=y=>[y,y+'s',y+'es'];
+ const find=f=>{const fw=f.split(' '),last=fw.length-1;
+  const ix=w.findIndex((_,i)=>fw.every((y,j)=>!used.has(i+j)&&(j<last?w[i+j]===y:plural(y).includes(w[i+j]))));
+  if(ix>=0)fw.forEach((_,j)=>{used.add(ix+j);hit.add(ix+j)});return ix};
  const said=a=>a.sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
- for(const id of Object.keys(CAT)){
-  const ix=w.findIndex((x,i)=>!used.has(i)&&CAT[id][1].some(k=>x.startsWith(k)));
-  if(ix<0)continue;
-  (neg(ix)?rem:add).push(id);
+ // two-word names first, longest first, so "sour cream" is not read as cream and "chicken stock" not as chicken
+ for(const f of Object.keys(ALIAS)){const ix=find(f);if(ix>=0)(neg(ix)?rem:add).push(ALIAS[f])}
+ for(const f of [...OTHER].sort((a,b)=>b.length-a.length)){
+  const ix=find(f);if(ix<0)continue;
+  (neg(ix)?otherNo:other).push([ix,w.slice(ix,ix+f.split(' ').length).join(' ')]);
  }
- return{add,rem,other:said(other),otherNo:said(otherNo)};
+ // Cheffy's own ingredients: whole words only (plurals allowed), so "breadcrumbs" is not bread
+ for(const id of Object.keys(CAT)){
+  const ix=w.findIndex((x,i)=>!used.has(i)&&CAT[id][1].some(k=>plural(k).includes(x)));
+  if(ix<0)continue;
+  used.add(ix);hit.add(ix);
+  if(!add.includes(id)&&!rem.includes(id))(neg(ix)?rem:add).push(id);
+ }
+ // anything else in a list of foods ("I have mango and chicken"): name it back instead of dropping it.
+ // A word right next to a known food describes it ("chicken thighs", "red onion") and is left alone.
+ if(named&&(hit.size||/ (have|got|there's|there is|there are|no|without) /.test(t))){
+  for(let i=0;i<w.length;){
+   if(used.has(i)||FILL.has(w[i])||w[i]===','||/\d/.test(w[i])){i++;continue}
+   let j=i;while(j+1<w.length&&!used.has(j+1)&&!FILL.has(w[j+1])&&w[j+1]!==','&&!/\d/.test(w[j+1]))j++;
+   if(!hit.has(i-1)&&!hit.has(j+1)&&j-i<2&&!NEG.has(w[i]))(neg(i)?otherNo:other).push([i,w.slice(i,j+1).join(' ')]);
+   i=j+1;
+  }
+ }
+ return{add,rem,other:[...new Set(said(other))],otherNo:[...new Set(said(otherNo))]};
 }
 function ingId(t){const all={...CAT,...STAPLE};return Object.keys(all).find(id=>all[id][1].some(k=>t.includes(k)))||null}
 const NUM={five:5,ten:10,fifteen:15,twenty:20,'twenty five':25,thirty:30,forty:40,'forty five':45,fifty:50,sixty:60,ninety:90};
@@ -377,7 +400,7 @@ function parse(raw){
  // state-specific
  if(['pantry','suggest','preview'].includes(s)&&h(/ (ask claude|claude|ai recipe|write (me )?a recipe|make (me )?(up )?a recipe|new recipe|invent|recipe with what i have|use what i have) /))return{i:'airecipe'};
  if(s==='welcome'||s==='pantry'){
-  const c=catScan(t);
+  const c=catScan(' '+raw.toLowerCase().replace(/[’]/g,"'").replace(/[,;]/g,' , ').replace(/[^a-z0-9', ]/g,' ').replace(/\s+/g,' ')+' ',true);
   if(c.add.length||c.rem.length||c.other.length||c.otherNo.length)return{i:'ings',...c};
   if(s==='pantry'&&h(/ (that's all|thats all|that's it|thats it|nothing else|that's everything|thats everything|done|no more|finished|next) /))return{i:'next'};
   if(h(/ (show (me )?all|show me everything|everything|anything|not sure what|surprise me|whatever) /))return{i:'showall'};
@@ -523,6 +546,7 @@ function dispatch(it){
  if(i==='next'||i==='yes'||i==='ack'){const q=phaseQuestion();if(q)return say(q)}
  unknown();
 }
+const them=a=>a.length>1||/[^su]s$/.test(a[0])?'them':'it';
 function addIngs(it){
  const add=it.add.filter(x=>!S.have.includes(x)),rem=it.rem.filter(x=>S.have.includes(x)||true);
  S.have=[...new Set([...S.have,...it.add])].filter(x=>!it.rem.includes(x));
@@ -530,8 +554,8 @@ function addIngs(it){
  if(it.add.length)txt+=`${join(it.add.map(x=>NAME(x).toLowerCase()))}. `;
  if(it.rem.length)txt+=`Okay, no ${join(it.rem.map(x=>NAME(x).toLowerCase()))}. `;
  const oth=(it.other||[]).filter(x=>!(S.other||[]).includes(x)),othNo=it.otherNo||[];
- if(oth.length){S.other=[...(S.other||[]),...oth];txt+=`Sorry, my ingredient list is limited for now, so I don't have recipes with ${join(oth,'or')} yet. I'll leave ${oth.length>1?'them':'it'} out. `}
- if(othNo.length&&!it.add.length&&!it.rem.length&&!oth.length)txt+=`Okay, no ${join(othNo)}. That's fine, none of my recipes need ${othNo.length>1?'them':'it'}. `;
+ if(oth.length){S.other=[...(S.other||[]),...oth];txt+=`Sorry, my ingredient list is limited for now, so I don't have recipes with ${join(oth,'or')} yet. I'll leave ${them(oth)} out. `}
+ if(othNo.length&&!it.add.length&&!it.rem.length&&!oth.length)txt+=`Okay, no ${join(othNo)}. That's fine, none of my recipes need ${them(othNo)}. `;
  txt+=S.have.length?'Anything else? Say That\'s all when you are done.':'Is there anything else? You can also tap what you have, or say Show all recipes.';
  S.state='pantry';say(txt.charAt(0).toUpperCase()+txt.slice(1));
 }
@@ -794,7 +818,7 @@ function render(){
 function tries(){
  const s=S.state;
  if(s==='step')return({pre:["Yes, it's hot",'Not yet','How can I tell?'],ask:["Yes, it's in",'Not yet','I don\'t need a timer'],off:["I've turned it off",'Not yet']}[S.phase]||['Next','Say that again','How do I do that?','How long is left?','Hang on, someone is at the door','How much oil?','Go back']);
- return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','I have pasta and tomatoes','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:['The first one','The frittata','Something quicker','Ask Claude for a recipe'],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
+ return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','I have pasta and tomatoes','I have mango and peanut butter','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:['The first one','The frittata','Something quicker','Ask Claude for a recipe'],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
 }
 function drawTimers(){
  $('timers').innerHTML=S.timers.map(t=>`<div class="tm ${t.running?'':'done'}">${esc(t.n)} timer <b>${t.running?fmt(left(t)):'Done'}</b>${t.running&&t.flip&&!t.flipDone?`<small>reminder at ${t.flip.at}:00</small>`:''}</div>`).join('');
