@@ -36,6 +36,7 @@ Plus, at any point while cooking: **Pause** brings up a safety check (I turned i
 - Safety guidance is kept separate from recipe guidance. Every safety question offers **Need help**, which mentions calling 112 (Finland).
 - Touch buttons and voice must reach the same intents. Every on-screen choice maps to an intent object.
 - Tone: short, warm, plain sentences. One instruction per step.
+- **Contrast and size (65+):** text on the tablet screen meets at least 4.5:1 (most of it 7:1) in light and dark mode, and is never smaller than 16px. Button edges and focus rings are at least 3:1. Use the colour tokens, not raw hex: `--hot` is a fill under white text, `--hotTx` is for red text and borders, `--edge` for button borders, `--ok`/`--smute` already switch with `light-dark()`. Don't animate the opacity of anything with text in it.
 
 ## Code map (`index.html`, sections are marked `/* ---------- name ---------- */` in the script)
 
