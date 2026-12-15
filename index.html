@@ -139,9 +139,10 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 .say button.p{background:var(--yel);color:#1d1030;border-color:var(--yel)}
 .try{display:flex;flex-wrap:wrap;gap:6px}
 .try button{border:1px dashed var(--soft);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:38px;font-size:15px}
-.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
-.tg button{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:400}
-.tg button b{color:var(--yel)}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.tg button{text-align:left;display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;row-gap:2px;align-items:center;padding-block:8px;font-weight:400}
+.tg button span{flex:1 1 auto}
+.tg button b{color:var(--yel);white-space:nowrap;margin-left:auto}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .log{max-height:320px;overflow:auto;background:#24093f;border-radius:12px;padding:10px;font-size:15px;display:flex;flex-direction:column;gap:6px}
 .log div{padding:6px 10px;border-radius:10px;max-width:92%}
@@ -166,11 +167,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--soft)}
     <div>
       <h3>Scenario settings</h3>
       <div class="tg">
-        <button id="tVoice">Cheffy's voice <b>On</b></button>
-        <button id="tSize">Text size <b>Large</b></button>
-        <button id="tSpeed">Timers <b>20× faster</b></button>
-        <button id="tLLM">Claude intent check <b>On</b></button>
-        <button id="tAI">AI recipes <b>On</b></button>
+        <button id="tVoice"><span>Cheffy's voice</span> <b>On</b></button>
+        <button id="tSize"><span>Text size</span> <b>Large</b></button>
+        <button id="tSpeed"><span>Timers</span> <b>20× faster</b></button>
+        <button id="tLLM"><span>Claude intent check</span> <b>On</b></button>
+        <button id="tAI"><span>AI recipes</span> <b>On</b></button>
       </div>
       <p class="hint" style="margin-top:6px">Turn the voice off to test Erik's loud-fan kitchen with visual cues only. Extra-large text is for Martha. AI recipes (claude.ai only) let Claude write a recipe for foods Cheffy has no recipes for; they are marked as not reviewed.</p>
     </div>
@@ -750,11 +751,11 @@ function render(){
  $('ch').innerHTML=choices().map((c,n)=>`<button data-c="${n}" class="${c.p?'p':''} ${c.s?'s':''}">${esc(c.l)}${c.d?`<small>${esc(c.d)}</small>`:''}</button>`).join('');
  const al=$('alert');if(S.alert){al.classList.add('show');$('alertT').innerHTML=`⏰ ${esc(S.alert.t)}<small>${esc(S.alert.s)}</small>`}else al.classList.remove('show');
  $('try').innerHTML=tries().map(t=>`<button data-try="${esc(t)}">${esc(t)}</button>`).join('');
- $('tVoice').innerHTML=`Cheffy's voice <b>${prefs.voice?'On':'Off'}</b>`;
- $('tSize').innerHTML=`Text size <b>${prefs.size>1?'Extra large':'Large'}</b>`;
- $('tSpeed').innerHTML=`Timers <b>${prefs.speed>1?'20× faster':'Real time'}</b>`;
- $('tLLM').innerHTML=`Claude intent check <b>${!sample?'Unavailable':prefs.llm?'On':'Off'}</b>`;
- $('tAI').innerHTML=`AI recipes <b>${!sample?'Unavailable':prefs.ai?'On':'Off'}</b>`;
+ $('tVoice').innerHTML=`<span>Cheffy's voice</span> <b>${prefs.voice?'On':'Off'}</b>`;
+ $('tSize').innerHTML=`<span>Text size</span> <b>${prefs.size>1?'Extra large':'Large'}</b>`;
+ $('tSpeed').innerHTML=`<span>Timers</span> <b>${prefs.speed>1?'20× faster':'Real time'}</b>`;
+ $('tLLM').innerHTML=`<span>Claude intent check</span> <b>${!sample?'Unavailable':prefs.llm?'On':'Off'}</b>`;
+ $('tAI').innerHTML=`<span>AI recipes</span> <b>${!sample?'Unavailable':prefs.ai?'On':'Off'}</b>`;
  drawTimers();
  const {log:_l,...rest}=S;$('json').textContent=JSON.stringify(rest,null,2);
  save();
