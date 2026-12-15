@@ -83,7 +83,8 @@ Ingredient ids must exist in `CAT` or `STAPLE`. `used` (burners for the final ch
 ## Platform notes
 
 - When published as a claude.ai artifact, the page uses these capabilities through `window.claude.use(...)`: `tts` (Cheffy's voice), `dictation` (mic → text) and `sample` (asks Claude to classify phrases the regex parser missed, and writes AI recipes). **Opened locally, none of these exist**: the page falls back to browser speech synthesis, hides the mic button and skips the Claude intent check. Keep every capability call optional (`null`-safe).
-- A possible local improvement: when `dictation` is unavailable, fall back to the browser's `webkitSpeechRecognition` (works in Chrome on localhost).
+- When `dictation` is unavailable, `browserDictation()` wraps the browser's `SpeechRecognition` / `webkitSpeechRecognition` (Chrome, Edge) in the same interface (`start/stop/onPartial/onFinal/onState`, plus `onError`), and `useDict()` wires either one to the mic button.
+- **Hands-free listening** (`prefs.hands`, console toggle, reset to off on every load): a 300 ms loop restarts the mic whenever Cheffy is quiet. `speakingUntil` tracks Cheffy's speech, so the mic stays off while Cheffy talks and for 700 ms after (no echo). In hands-free mode, voice input that isn't understood gets no spoken reply. The mic button is the on-screen off switch.
 - Always insert user or recipe text with `esc()` or `textContent`, never raw `innerHTML`.
 - Timers default to 20× speed for demos (toggle in the console). The recipe minutes shown are real minutes.
 - `window.__cheffy` exposes `{S, handle}` for tests.

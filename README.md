@@ -11,7 +11,7 @@ Group project, Tampere University. Team: Khanh Dinh, Yue (Dora) Du, Lisa Thanh T
 - **Live demo:** https://tinythu.github.io/cheffy-prototype/
 - **Locally:** download or clone the repo and open `index.html` in Chrome. No install or build step is needed.
 
-Talk to Cheffy with the big touch buttons, or type what the user says in the **test console** on the right. The console also lets you mute the voice (Erik's noisy kitchen), switch to extra-large text (Martha), simulate a doorbell interruption (Lin), speed up timers, turn [AI recipes](#ai-written-recipes-claudeai-only) on or off, and copy the transcript.
+Talk to Cheffy with the big touch buttons, or type what the user says in the **test console** on the right. The console also lets you mute the voice (Erik's noisy kitchen), switch to extra-large text (Martha), simulate a doorbell interruption (Lin), turn on hands-free listening, speed up timers, turn [AI recipes](#ai-written-recipes-claudeai-only) on or off, and copy the transcript.
 
 ## The conversation flow
 
@@ -73,10 +73,13 @@ python3 tests/walkthrough.py          # all scenarios
 python3 tests/walkthrough.py lin      # one scenario
 ```
 
-The scenarios cover the three personas, "show all recipes", foods without recipes (`unknown_ingredients`) and AI recipes (`ai_recipe`, `ai_recipe_no_heat`). The AI scenarios use a fake Claude that returns a fixed recipe, so they run locally; they check Cheffy's handling of the recipe, not the quality of real Claude recipes.
+The scenarios cover the three personas, voice input (`voice_tap_to_talk`, `voice_hands_free`, with a fake microphone), "show all recipes", foods without recipes (`unknown_ingredients`) and AI recipes (`ai_recipe`, `ai_recipe_no_heat`). The AI scenarios use a fake Claude that returns a fixed recipe, so they run locally; they check Cheffy's handling of the recipe, not the quality of real Claude recipes.
 
 ## Notes
 
 - Cheffy's own recipes are sample content written for the prototype and have not been reviewed by a dietitian. AI-written recipes have not been reviewed at all.
-- Voice input, Cheffy's Claude voice, the Claude intent check and AI recipes work only when the page is opened as a published claude.ai artifact. Opened anywhere else, Cheffy speaks with the browser's built-in voice and you interact by buttons or typing.
+- **Voice input** works on claude.ai (Claude's dictation) and, anywhere else, in Chrome or Edge (the browser's own speech recognition, which sends audio to Google: mention this in consent information for user tests). Firefox and most Safari versions have no voice input; use the buttons or type.
+  - **Tap and speak**: tap the mic button before each sentence.
+  - **Hands-free listening** (test console, off by default and off again after each reload): the mic stays on whenever Cheffy is not talking, so Lin can say "Pause" without touching the screen. The mic button shows it is on and turns it off with one tap. Speech Cheffy doesn't understand gets no spoken reply, but background talk containing words like "yes", "sure" or "it is" can still count as a yes.
+- Cheffy's Claude voice, the Claude intent check and AI recipes work only when the page is opened as a published claude.ai artifact. Opened anywhere else, Cheffy speaks with the browser's built-in voice.
 - The emergency number shown is 112 (Finland).
