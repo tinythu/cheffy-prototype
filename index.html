@@ -620,7 +620,7 @@ function dispatch(it){
   if(!['restart','changeings','changetime','prev','pick'].includes(i))return say('I’m still finding a recipe.');
   cancelRecipe();
  }
- if(i==='airecipe'&&['pantry','suggest','preview'].includes(S.state))return askAIRecipe();
+ if(i==='airecipe'&&['suggest','preview'].includes(S.state))return askAIRecipe();
  if(i==='restart'&&!['welcome','done','restart'].includes(S.state))return askRestart(it.how);
  const f=FLOW[S.state];
  if(f&&f(it)!==false)return;
@@ -654,7 +654,7 @@ const FLOW={
  pantry(it){
   if(it.i==='ings')return addIngs(it);
   if(it.i==='showall'){S.any=true;S.have=[];S.other=[];return go('time')}
-  if(['next','yes','ack'].includes(it.i)){
+  if(['next','yes','ack','airecipe'].includes(it.i)){
    if(!S.have.length&&!(aiOK()&&S.other.length))return say('Tell me an ingredient I can use, or say Show all recipes.');
    S.any=false;return go('time')
   }
@@ -897,7 +897,7 @@ function choices(){
  if(S.pending)return[{l:'Yes',it:{i:'yes'},p:1},{l:'No',it:{i:'no'}}];
  if(s==='welcome')return S.canResume?[{l:'Resume where I was',it:{i:'resume'},p:1},{l:'Start something new',it:{i:'start'}}]:[{l:'Start cooking',it:{i:'start'},p:1}];
  if(S.busy&&s!=='suggest')return[{l:'Cancel',it:{i:'cancelai'}}];
- if(s==='pantry')return[{l:'Show all recipes',it:{i:'showall'}},...(aiOK()&&(S.have.length||(S.other||[]).length)?[{l:'Try AI recipe',d:'Written by AI, not reviewed',it:{i:'airecipe'}}]:[]),{l:"That's all",it:{i:'next'},p:1}];
+ if(s==='pantry')return[{l:'Show all recipes',it:{i:'showall'}},{l:"That's all",d:'Choose time and difficulty',it:{i:'next'},p:1}];
  if(s==='time')return[[15,'15 min'],[30,'30 min'],[45,'45 min'],[999,'An hour or more']].map(([m,l])=>({l,it:{i:'time',m:m===999?60:m}}));
  if(s==='level')return[[1,'Easy','Few steps'],[2,'Medium','Some timing'],[3,'Hard','Two things at once']].map(([l,n,d])=>({l:n,d,it:{i:'level',l}}));
  if(s==='suggest')return[{l:'Change time or level',it:{i:'changetime'}},{l:'Change ingredients',it:{i:'changeings'}},...(aiOK()&&!S.any&&!S.busy?[{l:'Try AI recipe',d:'Written by AI, not reviewed',it:{i:'airecipe'}}]:[])];
