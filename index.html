@@ -8,11 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#2b0a4f;--ink:#f4eefc;--soft:#c9b8e6;--panel:#3a1667;--line:#56308a;--scr:light-dark(#ffffff,#140b22);--sink:light-dark(#160b26,#f6f1ff);--smute:light-dark(#5b4d70,#b9abd0);--brand:#5b1fa8;--brand2:light-dark(#efe7fb,#2a1748);--yel:#ffd23f;--hot:#e8401c;--ok:#13804a;--ts:1}
+:root{color-scheme:light;--bg:#2b0a4f;--ink:#f4eefc;--soft:#c9b8e6;--panel:#3a1667;--line:#56308a;--scr:light-dark(#fbf8f1,#140b22);--sink:light-dark(#160b26,#f6f1ff);--smute:light-dark(#463a59,#d4c8e8);--brand:#5b1fa8;--brand2:light-dark(#e6ddf2,#2a1748);--yel:#ffd23f;--hot:#a82a0a;--hotTx:light-dark(#7f1d06,#ff9a80);--ok:light-dark(#074a27,#7be3a6);--edge:light-dark(#5b1fa8,#b48cf0);--edge2:light-dark(#7a6a90,#9a88b8);--ts:1}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.scr button:focus-visible{outline:4px solid var(--sink);outline-offset:3px}
 h1,h2,h3{line-height:1.08;margin:0}[hidden]{display:none!important}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -25,9 +26,9 @@ header{padding:22px 0 10px}
 header h1{font-size:clamp(30px,4vw,44px)}
 header p{margin:4px 0 0;color:var(--soft);max-width:66ch}
 .rail{position:relative;display:flex;gap:6px;overflow-x:auto;padding:14px 0 16px;scrollbar-width:thin}
-.rail span{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);color:var(--soft);font-size:14px;white-space:nowrap}
+.rail span{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--soft);color:var(--soft);font-size:15px;white-space:nowrap}
 .rail span.on{background:var(--yel);color:#1d1030;border-color:var(--yel);font-weight:700}
-.rail i{flex:none;align-self:center;color:var(--line);font-style:normal}
+.rail i{flex:none;align-self:center;color:var(--soft);font-style:normal}
 </style>
 <header>
   <div class="wrap">
@@ -42,74 +43,74 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 @media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
 .dev{background:#0f0819;border-radius:30px;padding:16px;box-shadow:0 20px 50px #0007}
 .scr{background:var(--scr);color:var(--sink);border-radius:18px;min-height:620px;display:flex;flex-direction:column;overflow:hidden;position:relative;font-size:calc(18px*var(--ts))}
-.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--brand2);flex-wrap:wrap}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--edge2);flex-wrap:wrap}
 .logo{width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px;flex:none;position:relative}
-.logo.talk::after{content:"";position:absolute;inset:-5px;border-radius:15px;border:3px solid var(--brand);animation:pulse 1.2s infinite}
+.logo.talk::after{content:"";position:absolute;inset:-5px;border-radius:15px;border:3px solid var(--edge);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.2;transform:scale(1.08)}}
 .top .rn{font-weight:700;flex:1}
-.top .rn small{display:block;font-weight:400;color:var(--smute);font-size:.8em}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.85em;border:2px solid transparent}
-.heat-on{background:#fde3dc;color:#9a2207;border-color:var(--hot)}
-.heat-off{background:var(--brand2);color:var(--smute)}
+.top .rn small{display:block;font-weight:400;color:var(--smute);font-size:.9em}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.9em;border:2px solid transparent}
+.heat-on{background:#fde3dc;color:#7a1b05;border-color:var(--hot)}
+.heat-off{background:var(--brand2);color:var(--smute);border-color:var(--edge2)}
 .pausebtn.alt{border-color:var(--smute);color:var(--smute);font-weight:600}
 .pausebtn{min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--sink);background:transparent;color:var(--sink);font-weight:700}
 .timers{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0}
-.tm{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:var(--brand2);font-weight:700}
+.tm{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:var(--brand2);border:2px solid var(--edge2);font-weight:700}
 .tm b{font-size:1.5em;font-variant-numeric:tabular-nums}
-.tm small{font-weight:400;color:var(--smute)}
-.tm.done{background:var(--yel);color:#1d1030}
+.tm small{font-weight:400;color:var(--smute);font-size:.9em}
+.tm.done{background:var(--yel);color:#1d1030;border-color:#1d1030}
 .body{flex:1;padding:22px 22px 10px;display:flex;flex-direction:column;gap:14px}
-.kick{color:var(--brand);font-weight:700;font-size:.95em}
-:root[data-theme=dark] .kick{color:#c9a8ff}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kick{color:#c9a8ff}}
+.kick{color:light-dark(var(--brand),#c9a8ff);font-weight:700;font-size:.95em}
 .big{font-size:calc(clamp(28px,3.6vw,42px)*var(--ts));font-weight:700;line-height:1.15}
-.more{font-size:1.05em;background:var(--brand2);border-radius:14px;padding:12px 16px}
+.more{font-size:1.05em;background:var(--brand2);border:2px solid var(--edge2);border-radius:14px;padding:12px 16px}
 .more.chk{border-left:6px solid var(--ok)}
-.ask{font-size:1.3em;font-weight:700;border:3px solid var(--brand);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center}
-.ask.s{border-color:var(--hot)}
+.ask{font-size:1.3em;font-weight:700;border:3px solid var(--edge);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.ask.s{border-color:var(--hotTx)}
 .ask::before{content:"?";flex:none;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center}
 .ask.s::before{content:"!";background:var(--hot)}
 .cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.cat button{min-height:56px;border-radius:14px;border:2px solid var(--brand2);background:var(--scr);color:var(--sink);font-weight:700;text-align:left;padding:8px 14px;display:flex;align-items:center;gap:8px}
-.cat button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.cat button{min-height:56px;border-radius:14px;border:2px solid var(--edge2);background:var(--scr);color:var(--sink);font-weight:700;text-align:left;padding:8px 14px;display:flex;align-items:center;gap:8px}
+.cat button[aria-pressed=true]{background:var(--brand);border-color:var(--edge);color:#fff}
 .cat button[aria-pressed=true]::before{content:"✓"}
 .ings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 14px}
 .ings li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--brand2)}
 .ings .q{font-weight:700;min-width:5.6em}
-.ings .st{margin-left:auto;font-size:.8em;color:var(--smute);white-space:nowrap}
-.ings .st.m{color:var(--hot);font-weight:700}
+.ings .st{margin-left:auto;font-size:.9em;color:var(--smute);white-space:nowrap}
+.ings .st.m{color:var(--hotTx);font-weight:700}
 .aiw{padding:12px 14px;border-radius:12px;background:#fff3c4;color:#4a3500;border:2px solid #e0a800;margin:8px 0;line-height:1.35}
 .note{display:flex;gap:10px;padding:10px 14px;border-radius:12px;background:#fde3dc;color:#7a1b05;font-weight:700}
-.tip{font-size:.85em;color:var(--smute)}
+.tip{font-size:.95em;color:var(--smute)}
 .cap{margin:0 16px;padding:10px 14px;border-radius:14px;background:var(--brand);color:#fff;display:flex;gap:10px;align-items:flex-start}
 .cap .w{font-weight:700;flex:none}
-.heard{padding:6px 18px 0;color:var(--smute);font-size:.85em;min-height:1.6em}
+.heard{padding:6px 18px 0;color:var(--smute);font-size:1em;min-height:1.6em}
 .ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 16px 16px}
-.ch button{min-height:68px;border-radius:16px;border:2px solid var(--brand);background:var(--scr);color:var(--sink);font-weight:700;font-size:1.02em;padding:8px 12px;line-height:1.2}
+.ch button{min-height:68px;border-radius:16px;border:2px solid var(--edge);background:var(--scr);color:var(--sink);font-weight:700;font-size:1.02em;padding:8px 12px;line-height:1.2}
 .ch button.p{background:var(--brand);color:#fff}
-.ch button.s{border-color:var(--hot)}
-.ch button.p.s{background:var(--hot);border-color:var(--hot)}
-.ch button small{display:block;font-weight:400;font-size:.8em;opacity:.8}
+.ch button.n{border-color:var(--sink)}
+.ch button.s{border-color:var(--hotTx)}
+.ch button.p.s{background:var(--hot);border-color:var(--hotTx)}
+.ch button small{display:block;font-weight:400;font-size:.9em}
 .mic{display:flex;justify-content:center;padding:0 16px 16px}
-.mic button{min-height:56px;padding:0 26px;border-radius:999px;border:0;background:#160b26;color:#fff;font-weight:700;display:flex;gap:10px;align-items:center}
-:root[data-theme=dark] .mic button{background:#f6f1ff;color:#160b26}
+.mic button{min-height:56px;padding:0 26px;border-radius:999px;border:0;background:var(--sink);color:var(--scr);font-weight:700;display:flex;gap:10px;align-items:center}
 .mic button.on{background:var(--hot);color:#fff}
-.mic button.hf{outline:3px solid var(--hot);outline-offset:3px}
+.mic button.hf{outline:3px solid var(--hotTx);outline-offset:3px}
 .mic button svg{width:22px;height:22px}
-.alert{position:absolute;inset:auto 12px 12px 12px;background:var(--yel);color:#1d1030;border-radius:18px;padding:18px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px #0006;flex-wrap:wrap;animation:pulse 1.4s 3}
+.alert{position:absolute;inset:auto 12px 12px 12px;background:var(--yel);color:#1d1030;border-radius:18px;padding:18px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px #0006;flex-wrap:wrap;animation:ring 1.4s 3}
+@keyframes ring{50%{box-shadow:0 0 0 8px #1d1030,0 10px 30px #0006}}
 .alert.show{display:flex}
 .alert .at{flex:1;font-size:1.5em;font-weight:700;line-height:1.1;min-width:200px}
 .alert .at small{display:block;font-size:.6em;margin-top:4px}
 .alert button{min-height:64px;padding:0 26px;border-radius:14px;border:0;background:#1d1030;color:#fff;font-weight:700;font-size:1.05em}
 .rcp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.rcp button{border-radius:18px;border:2px solid var(--brand);background:var(--brand2);color:var(--sink);text-align:left;padding:16px;min-height:170px;display:flex;flex-direction:column;gap:6px}
+.rcp button{border-radius:18px;border:2px solid var(--edge);background:var(--brand2);color:var(--sink);text-align:left;padding:16px;min-height:170px;display:flex;flex-direction:column;gap:6px}
 .rcp button svg{width:64px;height:48px}
+.ic-m{fill:light-dark(#2a1748,#a99cc0)}.ic-b{fill:var(--edge)}
 .rcp b{font-size:1.2em;line-height:1.15}
 .rcp span{color:var(--smute)}
 .rcp em{font-style:normal;font-weight:700;color:var(--ok)}
-.rcp em.m{color:var(--hot)}
+.rcp em.m{color:var(--hotTx)}
 .pv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
-.pv div{background:var(--brand2);border-radius:14px;padding:10px 14px}
+.pv div{background:var(--brand2);border:2px solid var(--edge2);border-radius:14px;padding:10px 14px}
 .pv b{display:block;font-size:1.4em}
 </style>
 <main class="wrap">
@@ -135,13 +136,13 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 <style>
 .con{background:var(--panel);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:16px}
 .con h2{font-size:24px}
-.con h3{font-size:16px;color:var(--soft);font-weight:700;margin-bottom:6px}
+.con h3{font-size:17px;color:var(--soft);font-weight:700;margin-bottom:6px}
 .say{display:flex;gap:8px}
-.say input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#24093f;color:var(--ink)}
-.say button,.tg button,.row button{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:#24093f;color:var(--ink);font-weight:700}
+.say input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #a58bd0;background:#24093f;color:var(--ink)}
+.say button,.tg button,.row button{min-height:48px;padding:0 14px;border-radius:12px;border:2px solid #a58bd0;background:#24093f;color:var(--ink);font-weight:700}
 .say button.p{background:var(--yel);color:#1d1030;border-color:var(--yel)}
 .try{display:flex;flex-wrap:wrap;gap:6px}
-.try button{border:1px dashed var(--soft);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:38px;font-size:15px}
+.try button{border:1px dashed var(--soft);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:44px;font-size:16px}
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
 .tg button{text-align:left;display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;row-gap:2px;align-items:center;padding-block:8px;font-weight:400}
 .tg button span{flex:1 1 auto}
@@ -151,10 +152,10 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 .log div{padding:6px 10px;border-radius:10px;max-width:92%}
 .log .u{align-self:flex-end;background:var(--yel);color:#1d1030}
 .log .c{background:var(--brand);color:#fff}
-.log small{display:block;font-size:12px;opacity:.75}
-details pre{background:#24093f;border-radius:12px;padding:10px;font-size:13px;overflow:auto;max-height:260px;margin:8px 0 0}
+.log small{display:block;font-size:13px}
+details pre{background:#24093f;border-radius:12px;padding:10px;font-size:14px;overflow:auto;max-height:260px;margin:8px 0 0}
 details summary{cursor:pointer;font-weight:700;color:var(--soft)}
-.hint{font-size:14px;color:var(--soft);margin:0}
+.hint{font-size:15px;color:var(--soft);margin:0}
 </style>
   <aside class="con" aria-label="Test console">
     <h2>Test console</h2>
@@ -171,6 +172,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--soft)}
       <h3>Scenario settings</h3>
       <div class="tg">
         <button id="tVoice"><span>Cheffy's voice</span> <b>On</b></button>
+        <button id="tTheme"><span>Screen colours</span> <b>Light</b></button>
         <button id="tSize"><span>Text size</span> <b>Large</b></button>
         <button id="tSpeed"><span>Timers</span> <b>20× faster</b></button>
         <button id="tLLM"><span>Claude intent check</span> <b>On</b></button>
@@ -274,10 +276,10 @@ const RECIPES={
 };
 for(const r of Object.values(RECIPES))r.used=[...new Set(r.steps.filter(s=>s.on).map(s=>s.on))];
 const ICON={
- pot:'<svg viewBox="0 0 64 48"><path d="M6 22h52l-5 18a6 6 0 0 1-6 4H17a6 6 0 0 1-6-4z" fill="#5b1fa8"/><ellipse cx="32" cy="22" rx="26" ry="5" fill="#f6a58a"/><path d="M22 14c0-4 4-4 4-8M32 14c0-4 4-4 4-8M42 14c0-4 4-4 4-8" stroke="#b9abd0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
- pan:'<svg viewBox="0 0 64 48"><ellipse cx="26" cy="30" rx="22" ry="11" fill="#2a1748"/><ellipse cx="26" cy="28" rx="18" ry="8" fill="#ffd23f"/><ellipse cx="22" cy="27" rx="7" ry="4" fill="#e7a24a"/><rect x="46" y="25" width="17" height="5" rx="2.5" fill="#5b1fa8"/></svg>',
- wok:'<svg viewBox="0 0 64 48"><path d="M4 24h48a24 18 0 0 1-48 0z" fill="#2a1748"/><circle cx="18" cy="22" r="4" fill="#f39c3d"/><circle cx="30" cy="21" r="4" fill="#f6efe0"/><circle cx="40" cy="23" r="3.5" fill="#f39c3d"/><rect x="50" y="20" width="13" height="5" rx="2.5" fill="#5b1fa8"/></svg>',
- oven:'<svg viewBox="0 0 64 48"><rect x="8" y="4" width="48" height="42" rx="5" fill="#5b1fa8"/><rect x="14" y="14" width="36" height="24" rx="3" fill="#ffd23f"/><rect x="18" y="26" width="28" height="6" rx="2" fill="#e7a24a"/><circle cx="18" cy="9" r="2" fill="#fff"/><circle cx="26" cy="9" r="2" fill="#fff"/></svg>',
+ pot:'<svg viewBox="0 0 64 48"><path d="M6 22h52l-5 18a6 6 0 0 1-6 4H17a6 6 0 0 1-6-4z" class="ic-b"/><ellipse cx="32" cy="22" rx="26" ry="5" fill="#f6a58a"/><path d="M22 14c0-4 4-4 4-8M32 14c0-4 4-4 4-8M42 14c0-4 4-4 4-8" stroke="#b9abd0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+ pan:'<svg viewBox="0 0 64 48"><ellipse cx="26" cy="30" rx="22" ry="11" class="ic-m"/><ellipse cx="26" cy="28" rx="18" ry="8" fill="#ffd23f"/><ellipse cx="22" cy="27" rx="7" ry="4" fill="#e7a24a"/><rect x="46" y="25" width="17" height="5" rx="2.5" class="ic-b"/></svg>',
+ wok:'<svg viewBox="0 0 64 48"><path d="M4 24h48a24 18 0 0 1-48 0z" class="ic-m"/><circle cx="18" cy="22" r="4" fill="#f39c3d"/><circle cx="30" cy="21" r="4" fill="#f6efe0"/><circle cx="40" cy="23" r="3.5" fill="#f39c3d"/><rect x="50" y="20" width="13" height="5" rx="2.5" class="ic-b"/></svg>',
+ oven:'<svg viewBox="0 0 64 48"><rect x="8" y="4" width="48" height="42" rx="5" class="ic-b"/><rect x="14" y="14" width="36" height="24" rx="3" fill="#ffd23f"/><rect x="18" y="26" width="28" height="6" rx="2" fill="#e7a24a"/><circle cx="18" cy="9" r="2" fill="#fff"/><circle cx="26" cy="9" r="2" fill="#fff"/></svg>',
  toast:'<svg viewBox="0 0 64 48"><rect x="6" y="18" width="52" height="24" rx="6" fill="#d79b55"/><rect x="10" y="22" width="44" height="16" rx="4" fill="#f3d3a0"/><path d="M14 22c4-8 10-4 14-8s12 0 16 2 8 0 8 6z" fill="#ffd23f"/></svg>'};
 const RAIL=[['welcome restart','Start'],['pantry','Ingredients'],['time level','Time & level'],['suggest','Recipe ideas'],['preview','Preview'],['step','Walkthrough'],['safety paused','Pause check'],['recap','Recap'],['finish','Final stove check'],['done','Done']];
 
@@ -286,7 +288,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const join=(a,c='and')=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+` ${c} `+a[a.length-1];
 const fresh=()=>({state:'welcome',phase:'do',have:[],other:[],any:false,mins:null,lvl:null,sugg:[],recipe:null,ai:null,busy:false,step:0,lastConfirmed:-1,preOk:[],heat:[],pausedOff:[],timers:[],help:0,pending:null,alert:null,lastSafety:null,helpShown:false,canResume:false,heard:'',caption:'',log:[]});
-const prefs={voice:true,size:1,speed:20,llm:true,ai:true,hands:false};
+const prefs={voice:true,dark:false,size:1,speed:20,llm:true,ai:true,hands:false};
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem('cheffy-session2')||'null');if(s&&s.recipe&&(RECIPES[s.recipe]||(s.recipe==='ai'&&s.ai))&&['step','safety','paused','recap'].includes(s.state)){S={...fresh(),...s,state:'welcome',canResume:true,pending:null,alert:null}}}catch(e){}
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('cheffy-prefs2')||'{}'))}catch(e){}
@@ -830,10 +832,10 @@ function choices(){
   if(st.t&&!timerFor(st))c.push({l:`Start ${st.t.n.toLowerCase()} timer`,it:{i:'timer'}});
   c.push({l:'Next',it:{i:'next'},p:1});return c;
  }
- if(s==='safety')return[{l:'I turned it off',it:{i:'off'},p:1,s:1},{l:'Staying here',it:{i:'staying'}},{l:'Need help',it:{i:'needhelp'},s:1}];
+ if(s==='safety')return[{l:'I turned it off',it:{i:'off'},p:1,s:1},{l:'Staying here',it:{i:'staying'},n:1},{l:'Need help',it:{i:'needhelp'},s:1}];
  if(s==='paused')return S.heat.length?[{l:'I turned it off',it:{i:'off'},s:1},{l:'Resume',it:{i:'resume'},p:1}]:[{l:'Resume',it:{i:'resume'},p:1}];
  if(s==='recap'){const last=S.step>=R().steps.length-1;return[{l:`Review step ${S.step+1}`,it:{i:'review'}},{l:'Not sure',it:{i:'notsure'}},{l:last?'Continue to stove check':`Continue to step ${S.step+2}`,it:{i:'resume'},p:1}]}
- if(s==='finish')return[{l:'Not yet',it:{i:'no'}},{l:'Need help',it:{i:'needhelp'},s:1},{l:'Yes, everything is off',it:{i:'off'},p:1,s:1}];
+ if(s==='finish')return[{l:'Not yet',it:{i:'no'},n:1},{l:'Need help',it:{i:'needhelp'},s:1},{l:'Yes, everything is off',it:{i:'off'},p:1,s:1}];
  if(s==='done')return[{l:'Cook something else',it:{i:'restart'},p:1}];
  if(s==='restart'){
   const k={l:cooking(S.rs.back)?'Keep cooking':'Keep going',it:{i:'keep'}};
@@ -881,10 +883,12 @@ function render(){
  $('body').innerHTML=h;
  $('capt').textContent=S.caption||'…';
  $('heard').textContent=S.heard?`I heard: “${S.heard}”`:'';
- $('ch').innerHTML=choices().map((c,n)=>`<button data-c="${n}" class="${c.p?'p':''} ${c.s?'s':''}">${esc(c.l)}${c.d?`<small>${esc(c.d)}</small>`:''}</button>`).join('');
+ $('ch').innerHTML=choices().map((c,n)=>`<button data-c="${n}" class="${c.p?'p':''} ${c.s?'s':''} ${c.n?'n':''}">${esc(c.l)}${c.d?`<small>${esc(c.d)}</small>`:''}</button>`).join('');
  const al=$('alert');if(S.alert){al.classList.add('show');$('alertT').innerHTML=`⏰ ${esc(S.alert.t)}<small>${esc(S.alert.s)}</small>`}else al.classList.remove('show');
  $('try').innerHTML=tries().map(t=>`<button data-try="${esc(t)}">${esc(t)}</button>`).join('');
  $('tVoice').innerHTML=`<span>Cheffy's voice</span> <b>${prefs.voice?'On':'Off'}</b>`;
+ document.documentElement.dataset.theme=prefs.dark?'dark':'light';
+ $('tTheme').innerHTML=`<span>Screen colours</span> <b>${prefs.dark?'Dark':'Light'}</b>`;
  $('tSize').innerHTML=`<span>Text size</span> <b>${prefs.size>1?'Extra large':'Large'}</b>`;
  $('tSpeed').innerHTML=`<span>Timers</span> <b>${prefs.speed>1?'20× faster':'Real time'}</b>`;
  $('tLLM').innerHTML=`<span>Claude intent check</span> <b>${!sample?'Unavailable':prefs.llm?'On':'Off'}</b>`;
@@ -925,6 +929,7 @@ $('sayF').onsubmit=e=>{e.preventDefault();const v=$('sayI').value;$('sayI').valu
 $('interrupt').onclick=()=>{chime();handle('Hang on, someone is at the door','typed')};
 $('reset').onclick=()=>{stopSpeak();S=fresh();try{localStorage.removeItem('cheffy-session2')}catch(e){};say('Hello, I am Cheffy. Shall we start cooking?')};
 $('tVoice').onclick=()=>{prefs.voice=!prefs.voice;if(!prefs.voice)stopSpeak();render()};
+$('tTheme').onclick=()=>{prefs.dark=!prefs.dark;render()};
 $('tSize').onclick=()=>{prefs.size=prefs.size>1?1:1.25;render()};
 $('tSpeed').onclick=()=>{prefs.speed=prefs.speed>1?1:20;render()};
 $('tLLM').onclick=()=>{prefs.llm=!prefs.llm;render()};
