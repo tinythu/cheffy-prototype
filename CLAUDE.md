@@ -38,7 +38,7 @@ Plus, at any point while cooking: **Pause** brings up a safety check (I turned i
 
 | Section | What's there |
 |---|---|
-| `data` | `CAT` (ingredients the user can have), `STAPLE` (assumed: oil, salt/pepper, water), `RECIPES` (6 recipes), `ICON` (inline SVGs), `RAIL` (the state bar at the top) |
+| `data` | `CAT` (ingredients the user can have), `STAPLE` (assumed: oil, salt/pepper, water), `OTHER` (common foods Cheffy recognises but has no recipes for: it names them back and leaves them out instead of saying "I didn't catch that"; they are kept in `S.other` and listed on the Ingredients screen), `RECIPES` (6 recipes), `ICON` (inline SVGs), `RAIL` (the state bar at the top) |
 | `state` | `fresh()` is the session shape. `S` is the live session, `prefs` holds the settings. Saved to localStorage under `cheffy-session2` / `cheffy-prefs2` |
 | `output` | `say(text)` = log + render + speak. `speak()` uses the claude.ai `tts` capability, else browser `speechSynthesis`. `chime()` |
 | `understanding` | `parse(raw)` is a rule-based intent parser using regexes on normalised text (` word ` with spaces around). Also `catScan` (ingredients, with negation via `NEG`), `parseMins`, `parseLvl`, `INTENTS` and `askClaude()` (an LLM fallback) |
