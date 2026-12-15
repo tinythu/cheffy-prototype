@@ -22,6 +22,8 @@ Talk to Cheffy with the big touch buttons, or type what the user says in the **t
 5. **Walkthrough**: preheat checks, "Did you put in the chicken? OK, starting the timer for 5 minutes", flip reminders, and burner-off checks.
 6. **End**: a final double-check that the stove and oven are off.
 
+If the user names foods Cheffy has no recipes for, Cheffy apologises that its ingredient list is limited and leaves them out. In the claude.ai version, the user can instead **ask Claude to write a recipe** for what they have. Such recipes are clearly marked as written by AI and not reviewed, and they keep all of Cheffy's safety checks.
+
 At any point, **Pause** triggers a hob safety check, and coming back gives a **recap** of the last confirmed step.
 
 ### Design hypotheses it tests
