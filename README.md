@@ -11,7 +11,7 @@ Group project, Tampere University. Team: Khanh Dinh, Yue (Dora) Du, Lisa Thanh T
 - **Live demo:** https://tinythu.github.io/cheffy-prototype/
 - **Locally:** download or clone the repo and open `index.html` in Chrome. No install or build step is needed.
 
-Talk to Cheffy with the big touch buttons, or type what the user says in the **test console** on the right. The console also lets you mute the voice (Erik's noisy kitchen), switch to extra-large text (Martha), simulate a doorbell interruption (Lin), speed up timers, and copy the transcript.
+Talk to Cheffy with the big touch buttons, or type what the user says in the **test console** on the right. The console also lets you mute the voice (Erik's noisy kitchen), switch to extra-large text (Martha), simulate a doorbell interruption (Lin), speed up timers, turn [AI recipes](#ai-written-recipes-claudeai-only) on or off, and copy the transcript.
 
 ## The conversation flow
 
@@ -22,7 +22,7 @@ Talk to Cheffy with the big touch buttons, or type what the user says in the **t
 5. **Walkthrough**: preheat checks, "Did you put in the chicken? OK, starting the timer for 5 minutes", flip reminders, and burner-off checks.
 6. **End**: a final double-check that the stove and oven are off.
 
-If the user names foods Cheffy has no recipes for, Cheffy apologises that its ingredient list is limited and leaves them out. In the claude.ai version, the user can instead **ask Claude to write a recipe** for what they have. Such recipes are clearly marked as written by AI and not reviewed, and they keep all of Cheffy's safety checks.
+If the user names foods Cheffy has no recipes for, Cheffy says so and leaves them out: *"Sorry, my ingredient list is limited for now, so I don't have recipes with pasta or tomatoes yet. I'll leave them out."* The Ingredients screen lists them too. In the claude.ai version, the user can instead [ask Claude to write a recipe](#ai-written-recipes-claudeai-only).
 
 At any point, **Pause** triggers a hob safety check, and coming back gives a **recap** of the last confirmed step.
 
@@ -34,6 +34,28 @@ At any point, **Pause** triggers a hob safety check, and coming back gives a **r
 | H2 Hearing | Persistent visual alerts complement voice reminders. | Named on-screen timers, yellow alert banner and chime, voice-off mode |
 | H3 Memory | A step recap supports recovery after interruptions. | Last-confirmed-step recap, Review / Not sure / Continue |
 | H4 Balance | Brief, timely safety reminders protect users while keeping them in control. | No auto-advance, silence confirms nothing, explicit stove checks |
+
+## AI-written recipes (claude.ai only)
+
+Cheffy's own six recipes were written and checked for the prototype. When the user has ingredients those recipes don't use, the claude.ai version can ask Claude to write a new recipe for what they have.
+
+**How to try it:** open the published claude.ai version, name something Cheffy has no recipes for (e.g. "I have pasta and tomatoes"), then tap **Ask Claude for a recipe** or say "Ask Claude". The button appears on the Ingredients screen when the user named such foods, and on the Recipe ideas screen. Opened locally, the button is hidden and Cheffy explains that this needs the claude.ai version.
+
+**What the user is told:** an AI recipe is never presented as a reviewed one.
+- The preview shows a yellow **⚠ Not reviewed** box, and Cheffy says it aloud: *"This recipe was written by AI just now and has not been reviewed by the Cheffy team. Cooking times and temperatures may not be right. Check that meat, fish and eggs are cooked all the way through."*
+- Every step screen is labelled **AI recipe, not reviewed**.
+- The button itself is subtitled "Written by AI, not reviewed".
+
+**Safety checks that still apply:** Claude must reply in Cheffy's own step format, and Cheffy checks the reply before using it.
+- Preheat checks, timers started after "yes", flip reminders and burner-off checks work as in Cheffy's own recipes.
+- Only the front burner, back burner and oven are allowed, and timers are limited to sensible lengths.
+- If Claude leaves a burner or the oven on, Cheffy adds a step to turn it off.
+- The final stove check always runs, even for a recipe that uses no heat.
+- If Claude fails or sends back something unusable, Cheffy says *"Sorry, I couldn't get a recipe from Claude right now"* and the user can try again or pick one of Cheffy's recipes.
+
+**Turning it off:** the **AI recipes** toggle in the test console hides the option, so sessions can be run with or without it.
+
+**A design trade-off to discuss:** the first prototype offered only reviewed recipes on purpose, which fits the design question about safer cooking. AI recipes make Cheffy far more flexible, but their cooking times and temperatures have not been checked by anyone. We present this as a trade-off between flexibility and safety, not a settled feature.
 
 ## Repository layout
 
@@ -51,8 +73,10 @@ python3 tests/walkthrough.py          # all scenarios
 python3 tests/walkthrough.py lin      # one scenario
 ```
 
+The scenarios cover the three personas, "show all recipes", foods without recipes (`unknown_ingredients`) and AI recipes (`ai_recipe`, `ai_recipe_no_heat`). The AI scenarios use a fake Claude that returns a fixed recipe, so they run locally; they check Cheffy's handling of the recipe, not the quality of real Claude recipes.
+
 ## Notes
 
-- Recipes are sample content written for the prototype and have not been reviewed by a dietitian.
-- Voice input, Cheffy's Claude voice and the Claude intent check work only when the page is opened as a published claude.ai artifact. Opened anywhere else, Cheffy speaks with the browser's built-in voice and you interact by buttons or typing.
+- Cheffy's own recipes are sample content written for the prototype and have not been reviewed by a dietitian. AI-written recipes have not been reviewed at all.
+- Voice input, Cheffy's Claude voice, the Claude intent check and AI recipes work only when the page is opened as a published claude.ai artifact. Opened anywhere else, Cheffy speaks with the browser's built-in voice and you interact by buttons or typing.
 - The emergency number shown is 112 (Finland).
