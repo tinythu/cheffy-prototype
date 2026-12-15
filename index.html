@@ -156,6 +156,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 details pre{background:#24093f;border-radius:12px;padding:10px;font-size:14px;overflow:auto;max-height:260px;margin:8px 0 0}
 details summary{cursor:pointer;font-weight:700;color:var(--soft)}
 .hint{font-size:15px;color:var(--soft);margin:0}
+.hint a{color:inherit;font-weight:700;text-decoration:underline}
 </style>
   <aside class="con" aria-label="Test console">
     <h2>Test console</h2>
@@ -294,6 +295,7 @@ try{const s=JSON.parse(localStorage.getItem('cheffy-session2')||'null');if(s&&s.
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('cheffy-prefs2')||'{}'))}catch(e){}
 prefs.hands=false;  // the mic is never on until someone turns hands-free on in this visit
 let tts=null,dict=null,sample=null,listening=false,actx=null,lastSpoken='';
+const onClaude=!!(window.claude&&window.claude.use);  // opened as a claude.ai artifact
 let speakingUntil=0,micStarting=false,micRetryAt=0;  // hands-free: don't listen while Cheffy talks (no echo)
 const R=()=>S.recipe==='ai'?S.ai:RECIPES[S.recipe];
 const ST=()=>R()&&R().steps[S.step];
@@ -945,7 +947,7 @@ $('mic').onclick=()=>{
 };
 function micErr(err){
  const c=err&&(err.code||err.reason||err.error)||err||'';
- if(c==='not_granted'){dict=null;prefs.hands=false;$('mic').hidden=true;$('voiceNote').textContent='Microphone was declined, so use the buttons or type.';render();return}
+ if(c==='not_granted'){const br=dict&&dict.browser;dict=null;prefs.hands=false;$('mic').hidden=true;if(br&&onClaude)noVoice();else $('voiceNote').textContent='Microphone was declined, so use the buttons or type.';render();return}
  if(c==='network'){$('voiceNote').textContent='Voice input lost its connection. Check the internet, or use the buttons or type.'}
  if(c&&!['no-speech','aborted'].includes(c))micRetryAt=Date.now()+4000;  // don't hammer the mic after an error
 }
@@ -978,7 +980,15 @@ function useDict(d){
  if(d.onError)d.onError(micErr);
  render();
 }
-function noDict(){const b=browserDictation();if(b)useDict(b);else $('voiceNote').textContent='Voice input needs Chrome, Edge or the Claude app. Use the buttons or type.'}
+function noDict(){const b=browserDictation();if(b)useDict(b);else if(onClaude)noVoice();else $('voiceNote').textContent='Voice input needs Chrome, Edge or the Claude app. Use the buttons or type.'}
+// On claude.ai, voice input is only given to people in the artifact owner's organization, and the browser's own
+// speech recognition is usually blocked inside the artifact frame. Point everyone else to the GitHub Pages demo.
+const PAGES='https://tinythu.github.io/cheffy-prototype/';
+function noVoice(){
+ const n=$('voiceNote');n.textContent='';const b=document.createElement('b');b.textContent='Voice input is not available to you in this claude.ai copy.';
+ const a=document.createElement('a');a.href=PAGES;a.target='_blank';a.rel='noopener';a.textContent='the GitHub Pages demo';
+ n.append(b,' Claude only offers its microphone to the owner’s organization. To talk to Cheffy, open ',a,' in Chrome or Edge. Here, use the buttons or type.');
+}
 (async()=>{
  const c=window.claude;
  if(!c||!c.use)return noDict();
