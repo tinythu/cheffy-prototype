@@ -8,7 +8,7 @@ Group project, Tampere University. Team: Khanh Dinh, Yue (Dora) Du, Lisa Thanh T
 
 ## Try it
 
-- **Live demo:** _add the GitHub Pages link here once enabled (Settings → Pages → Deploy from branch `main`, folder `/`)_
+- **Live demo:** https://tinythu.github.io/cheffy-prototype/
 - **Locally:** download or clone the repo and open `index.html` in Chrome. No install or build step is needed.
 
 Talk to Cheffy with the big touch buttons, or type what the user says in the **test console** on the right. The console also lets you mute the voice (Erik's noisy kitchen), switch to extra-large text (Martha), simulate a doorbell interruption (Lin), speed up timers, and copy the transcript.
