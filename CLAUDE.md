@@ -2,19 +2,19 @@
 
 Cheffy is a voice-guided cooking assistant for adults aged 65+ (university group project, Tampere University). This folder holds a **clickable web prototype of its conversational flow**, used for scenario walkthroughs with our three personas. It is not the Android app.
 
-Everything lives in **one self-contained file: `index.html`** (HTML + CSS + vanilla JS, no build step, no framework). Keep it that way.
+The browser app lives in **one self-contained file: `index.html`** (HTML + CSS + vanilla JS, no build step, no framework). Keep it that way.
 
 ## Running it
 
-- Open `index.html` in Chrome, or serve the folder: `python3 -m http.server 8000` → http://localhost:8000
-- Run the automated walkthroughs after every change: `python3 tests/walkthrough.py` (needs `pip install playwright && playwright install chromium`). All scenarios must finish with `ERRORS []` and the expected end state.
+- Open `index.html` in Chrome, or run the AI demo with `node --env-file=.env server.mjs` → http://localhost:8000
+- Run the automated walkthroughs after every change: `python3 tests/walkthrough.py` (needs `pip install playwright && playwright install chromium`). Check the final summary for PASS on every scenario. Also run `python3 tests/recipe_service.py` with Node.js available.
 
 ## The conversation flow (what the prototype must simulate)
 
 1. **Start**: the user ("Hey Cheffy, I'd like to cook today") or Cheffy opens the conversation.
 2. **Ingredients**: the user lists what they have, or Cheffy asks. Taps also work. Cheffy reads the list back.
 3. **Time and difficulty**: Cheffy asks how much time the user has, then easy, medium or hard.
-4. **Recipe selection**: Cheffy ranks the recipes and offers the top 3 (with anything missing named). The user picks one.
+4. **Recipe selection**: Cheffy offers up to three matches, including an optional AI suggestion. Filter built-ins by required ingredients, time and difficulty unless the user chooses Show all recipes. The user picks one.
 5. **Walkthrough**, one step at a time:
    - preheat checks before food goes in ("Is the pan hot?")
    - Cheffy asks "Did you put in the chicken?" and **starts the timer itself** after a yes
@@ -22,11 +22,13 @@ Everything lives in **one self-contained file: `index.html`** (HTML + CSS + vani
    - burner-off checks whenever a burner is no longer needed
 6. **End**: a final double-check that every burner or oven used is off, even if it was confirmed earlier.
 
-Plus, at any point while cooking: **Pause** brings up a safety check (I turned it off / Staying here / Need help). **Coming back** gives a recap: the last confirmed step, then Review / Not sure / Continue.
+During a step with active heat, **Pause** brings up a safety check (I turned it off / Staying here / Need help). **Coming back** gives a recap: the last confirmed step, then Review / Not sure / Continue.
 
 **Start over** (header button, or "start over" / "another recipe") works from any screen after Start. Cheffy always asks first (Keep cooking / Choose another recipe / Start from the beginning). If anything is still on, it then asks for an explicit burner-off answer before clearing the recipe and its timers (a spoken yes is checked once more, as for every heat-safety question). "Choose another recipe" keeps the ingredients, time and level.
 
-## Design rules (from our research; don't break these)
+## Design goals and constraints
+
+See README for known gaps in safety confirmations, interruption recovery and alert persistence. These goals describe intended behavior.
 
 - **H1 Vision (Martha, 76):** large step text plus spoken readback. Cheffy shows "I heard: …" for every input.
 - **H2 Hearing (Erik, 79):** everything spoken is also visible. Timers stay on screen with their names. Alerts are a yellow banner plus a chime that stays until acknowledged.
@@ -62,7 +64,7 @@ While `S.state === 'step'`, `S.phase` is one of:
 - `off`: step turns heat off; waits for confirmation (`step.off`)
 - `do`: normal step; Next / Previous / Repeat / More help
 
-`S.heat` is the list of heat sources currently on (`'Front burner'`, `'Back burner'`, `'Oven'`). Steps add to it with `on:` and remove with `off:[…]`. A pause with "I turned it off" moves them into `S.pausedOff`, and `reheat()` reminds the user to turn them back on when they continue.
+`S.heat` tracks the heat sources the session assumes are on (`'Front burner'`, `'Back burner'`, `'Oven'`). Steps add to it with `on:` and remove with `off:[…]`. A pause with "I turned it off" moves them into `S.pausedOff`, and `reheat()` reminds the user to turn them back on when they continue.
 
 ### Recipe format
 
@@ -81,13 +83,13 @@ key:{name, serves, mins, lvl /*1 easy 2 medium 3 hard*/, icon /*pot|pan|wok|oven
 ```
 Ingredient ids must exist in `CAT` or `STAPLE`. `used` (burners for the final check) is computed automatically.
 
-### AI recipes (claude.ai only)
+### AI recipes
 
-`askAIRecipe()` asks Claude (via `sample`) to write a recipe for what the user has, in the recipe format above. `cleanAI()` validates it: it keeps only known heat sources, clamps timers, moves burner-off checks into steps of their own and **adds a burner-off step for anything left on**. The result is stored in `S.ai` with `S.recipe = 'ai'` (`R()` handles both). AI recipes are marked `ai:true`; the preview shows and speaks `AI_WARN` (not reviewed), and every step screen is labelled "AI recipe, not reviewed". The offer ("Ask Claude for a recipe") appears on the Ingredients screen once the user has named any food, and on Recipe ideas. It only works in the claude.ai artifact: on GitHub Pages or a local file the console toggle reads "claude.ai only" and a console note (`#aiNote`) explains how to reach it. It can be switched off in the console (`prefs.ai`). This is a deliberate design trade-off against "one reviewed recipe": present it as such.
+See README for setup. Read server secrets from the environment in `api/recipe.mjs`. Never commit keys. Run `python3 tests/recipe_service.py` as well as the walkthroughs. The browser requests one suggestion after difficulty selection, validates its pantry list with `matchesPantry()`, then passes it through `cleanAI()`. Keep warnings and explicit heat confirmations intact.
 
 ## Platform notes
 
-- When published as a claude.ai artifact, the page uses these capabilities through `window.claude.use(...)`: `tts` (Cheffy's voice), `dictation` (mic → text) and `sample` (asks Claude to classify phrases the regex parser missed, and writes AI recipes). **Opened locally, none of these exist**: the page falls back to browser speech synthesis, hides the mic button and skips the Claude intent check. Keep every capability call optional (`null`-safe).
+- When published as a claude.ai artifact, the page uses these capabilities through `window.claude.use(...)`: `tts` (Cheffy's voice), `dictation` (mic → text) and `sample` (asks Claude to classify phrases the regex parser missed, and writes AI recipes). **Opened locally, none of these exist**: the page falls back to browser speech synthesis, uses browser speech recognition if available and skips the Claude intent check. Keep every capability call optional (`null`-safe).
 - When `dictation` is unavailable, `browserDictation()` wraps the browser's `SpeechRecognition` / `webkitSpeechRecognition` (Chrome, Edge) in the same interface (`start/stop/onPartial/onFinal/onState`, plus `onError`), and `useDict()` wires either one to the mic button.
 - **Hands-free listening** (`prefs.hands`, console toggle, reset to off on every load): a 300 ms loop restarts the mic whenever Cheffy is quiet. `speakingUntil` tracks Cheffy's speech, so the mic stays off while Cheffy talks and for 700 ms after (no echo). In hands-free mode, voice input that isn't understood gets no spoken reply. The mic button is the on-screen off switch.
 - Always insert user or recipe text with `esc()` or `textContent`, never raw `innerHTML`.

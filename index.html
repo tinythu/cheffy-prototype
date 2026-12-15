@@ -179,8 +179,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--soft)}
         <button id="tAI"><span>AI recipes</span> <b>On</b></button>
         <button id="tHands"><span>Hands-free listening</span> <b>Off</b></button>
       </div>
-      <p class="hint" id="aiNote" hidden style="margin-top:6px"><b>AI recipes are not available in this copy.</b> They use Claude, which only works when Cheffy is opened as a claude.ai artifact, not on GitHub Pages or from a local file. Open the claude.ai link, name some foods, then tap <b>Ask Claude for a recipe</b> (Ingredients or Recipe ideas screen) or say “Ask Claude”.</p>
-      <p class="hint" style="margin-top:6px">Turn the voice off to test Erik's loud-fan kitchen with visual cues only. Extra-large text is for Martha. AI recipes (claude.ai only) let Claude write a recipe for foods Cheffy has no recipes for; they are marked as not reviewed. Hands-free listening keeps the mic on while Cheffy is quiet, so Lin can say Pause without tapping; it pauses while Cheffy talks.</p>
+      <p class="hint" id="aiNote">AI recipes are offline. Cheffy can still match built-in recipes.</p>
+      <p class="hint" style="margin-top:6px">With AI recipes on, Cheffy sends the ingredient list, time and difficulty to the recipe service. Check AI recipes before cooking.</p>
     </div>
     <div class="row">
       <button id="interrupt">Simulate doorbell (Lin)</button>
@@ -295,7 +295,8 @@ try{Object.assign(prefs,JSON.parse(localStorage.getItem('cheffy-prefs2')||'{}'))
 prefs.hands=false;  // the mic is never on until someone turns hands-free on in this visit
 let tts=null,dict=null,sample=null,listening=false,actx=null,lastSpoken='';
 let speakingUntil=0,micStarting=false,micRetryAt=0;  // hands-free: don't listen while Cheffy talks (no echo)
-const R=()=>S.recipe==='ai'?S.ai:RECIPES[S.recipe];
+const recipeById=id=>id==='ai'?S.ai:RECIPES[id];
+const R=()=>recipeById(S.recipe);
 const ST=()=>R()&&R().steps[S.step];
 const USED=()=>R().used.length?R().used:['Stove','Oven'];  // final check: what to ask about (an AI recipe may use no heat)
 function save(){try{const {log,...rest}=S;localStorage.setItem('cheffy-session2',JSON.stringify(rest));localStorage.setItem('cheffy-prefs2',JSON.stringify(prefs))}catch(e){}}
@@ -422,7 +423,7 @@ function parse(raw){
  if(h(/ (how long|time left|how much time is left|minutes left) /))return{i:'timeleft'};
  if(h(/ (temperature|how hot|what heat|which heat|what setting) /))return{i:'heatinfo'};
  // state-specific
- if(['pantry','suggest','preview'].includes(s)&&h(/ (ask claude|claude|ai recipe|write (me )?a recipe|make (me )?(up )?a recipe|new recipe|invent|recipe with what i have|use what i have) /))return{i:'airecipe'};
+ if(['pantry','suggest','preview'].includes(s)&&h(/ (ask claude|claude|ai recipe|another ai idea|try ai|write (me )?a recipe|make (me )?(up )?a recipe|new recipe|invent|recipe with what i have|use what i have) /))return{i:'airecipe'};
  if(s==='welcome'||s==='pantry'){
   const c=catScan(' '+raw.toLowerCase().replace(/[’]/g,"'").replace(/[,;]/g,' , ').replace(/[^a-z0-9', ]/g,' ').replace(/\s+/g,' ')+' ',true);
   if(c.add.length||c.rem.length||c.other.length||c.otherNo.length)return{i:'ings',...c};
@@ -434,7 +435,7 @@ function parse(raw){
  if(s==='suggest'){
   const ord=[[/ (first|one|number 1|1st|1) /,0],[/ (second|two|number 2|2nd|2) /,1],[/ (third|three|number 3|3rd|3|last one) /,2]];
   for(const [r,n] of ord)if(h(r)&&S.sugg[n])return{i:'pick',r:S.sugg[n]};
-  const hit=S.sugg.find(id=>RECIPES[id].kw.some(k=>t.includes(' '+k)));
+  const hit=S.sugg.find(id=>recipeById(id).kw.some(k=>t.includes(' '+k)));
   if(hit)return{i:'pick',r:hit};
   if(h(/ (time|level|easier|harder|quicker|faster|longer) /))return{i:'changetime'};
   if(h(/ (ingredient|fridge|i have|other things) /))return{i:'changeings'};
@@ -461,7 +462,7 @@ async function askClaude(text){
  if(!sample||!prefs.llm)return null;
  const prompt=`You are the intent parser for Cheffy, a voice cooking assistant for older adults. Speech recognition may contain errors.
 Current screen: ${S.state}${S.state==='step'?` (phase: ${S.phase})`:''}${S.recipe?`, recipe: ${R().name}, step ${S.step+1}: "${ST().b}"`:''}.
-${S.state==='suggest'?`Suggested recipes in order: ${S.sugg.map((id,n)=>`${n+1}. ${RECIPES[id].name}`).join('; ')}.\n`:''}Cheffy last said: "${lastSpoken}".
+${S.state==='suggest'?`Suggested recipes in order: ${S.sugg.map((id,n)=>`${n+1}. ${recipeById(id).name}`).join('; ')}.\n`:''}Cheffy last said: "${lastSpoken}".
 The user said: ${JSON.stringify(text)}
 Choose the single best intent, or "unknown" if none fits:
 ${Object.entries(INTENTS).map(([k,v])=>`- ${k}: ${v}`).join('\n')}
@@ -481,18 +482,41 @@ Reply with JSON only: {"intent": string, "have": [ingredient ids they have], "mi
  }catch(e){return null}
 }
 
-/* ---------- AI recipe (claude.ai only, opt-in, clearly marked as not reviewed) ---------- */
-const aiOK=()=>!!(sample&&prefs.ai);
+/* ---------- Recipe service and optional Claude artifact adapter ---------- */
+// For GitHub Pages set this to the public HTTPS backend URL, never a secret.
+const recipeAPI='/api/recipe';
+let online=false, request=null;
+const aiOK=()=>prefs.ai&&(online||!!sample);
+const pantry=()=>[...S.have.map(x=>NAME(x).toLowerCase()),...(S.other||[])];
+function cancelRecipe(){
+ request?.abort();request=null;S.busy=false;
+}
+async function checkService(){
+ if(location.protocol==='file:')return;
+ try{
+  const res=await fetch(recipeAPI,{signal:AbortSignal.timeout(5000)});
+  online=res.ok&&(await res.json()).enabled===true;
+ }catch{online=false}
+ render();
+}
+function matchesPantry(v,have){
+ const allowed=new Set([...have,'oil','salt','pepper','water']);
+ const names=v?.ings?.map(g=>g.name.trim().toLowerCase());
+ return names?.length<=15&&names.some(n=>have.includes(n))&&names.every(n=>allowed.has(n))
+  &&Number.isInteger(v.mins)&&v.mins>=5&&v.mins<=Math.min(S.mins||240,240)
+  &&[1,2,3].includes(v.lvl)&&v.lvl<=(S.lvl||1)&&v.steps?.length<=14;
+}
 const AI_WARN='This recipe was written by AI just now and has not been reviewed by the Cheffy team. Cooking times and temperatures may not be right. Check that meat, fish and eggs are cooked all the way through.';
-async function askAIRecipe(){
- if(!aiOK()){say(sample?'AI recipes are turned off in the test console.':'Writing a new recipe needs the claude.ai version of Cheffy. Here I can only use my own recipes.');return}
+async function askAIRecipe(automatic=false){
+ if(!aiOK()){say('AI recipes are unavailable. You can still use the built-in recipes.');return}
  if(S.busy)return;
- const have=[...S.have.map(x=>NAME(x).toLowerCase()),...(S.other||[])];
+ const have=pantry();
  if(!have.length){say('Tell me what you have first, and then Claude can write a recipe with it.');return}
- S.busy=true;const from=S.state;
- say(`Okay. I'm asking Claude to write a recipe with ${join(have)}. This takes a few seconds.`);
+ const controller=request=new AbortController();
+ S.busy=true;
+ say(`I’m finding a recipe using ${join(have)}. This takes a few seconds.`);
  const prompt=`Write one simple home-cooking recipe for an older adult who cooks alone, for Cheffy, a voice cooking assistant.
-Ingredients they have: ${have.join(', ')}. They also have oil, salt, pepper and water. Use only these; you do not need to use all of them.
+Ingredients they have: ${have.join(', ')}. They also have oil, salt, pepper and water. Use only these; copy ingredient names exactly as given. You do not need to use all of them.
 Time: ${S.mins&&S.mins<999?'at most '+S.mins+' minutes':'any, but keep it short'}. Difficulty: ${S.lvl?LV[S.lvl].toLowerCase():'easy'}.
 Rules: short, warm, plain sentences. One instruction per step. Use safe, well-known cooking times and temperatures (for example chicken to 75°C inside). Heat sources may only be "Front burner", "Back burner" or "Oven". When a step turns one on, set "on". Before food goes into a hot pan or oven, give that step a "pre" check question. Give a cooking step a timer "t" when it takes a set time. Every heat source turned on must be turned off by a later step that only does that, listed in "off".
 Reply with JSON only:
@@ -500,11 +524,22 @@ Reply with JSON only:
 "ings":[{"name":string,"qty":string}],"safety":[string],
 "steps":[{"b":"brief instruction","m":"more detail","c":"done when ... (lowercase clause)","done":"past-tense summary, e.g. sliced the onion","heat":"Medium heat." or null,"on":heat source or null,"pre":"Is the pan hot? ..." or null,"preHow":"how to tell" or null,"t":{"n":"short timer name","m":minutes,"ask":"Did you put in the ...?","flip":{"at":minutes left,"say":"..."} or null,"end":"Check the ..."} or null,"off":[heat sources] or null}]}`;
  let rec=null;
- try{const v=await sample.json(prompt,{modelTier:'quick'});rec=cleanAI(v)}catch(e){}
- S.busy=false;
- if(S.state!==from)return;  // the user moved on while waiting
- if(!rec){say("Sorry, I couldn't get a recipe from Claude right now. You can try again, or choose one of my recipes.");return}
- S.ai=rec;S.recipe='ai';go('preview');
+ try{
+  let v;
+  if(online){
+   const res=await fetch(recipeAPI,{method:'POST',headers:{'Content-Type':'application/json'},
+    signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)]),
+    body:JSON.stringify({ingredients:have,minutes:S.mins||999,level:S.lvl||1})});
+   if(!res.ok)throw Error('Recipe service unavailable');
+   v=await res.json();
+  }else v=await sample.json(prompt,{modelTier:'quick'});
+  if(matchesPantry(v,have))rec=cleanAI(v);
+ }catch{}
+ if(request!==controller)return;
+ cancelRecipe();
+ if(rec){S.ai=rec;if(!automatic){S.recipe='ai';return go('preview')}}
+ if(automatic)return showIdeas(!rec);
+ say('I couldn’t get a matching AI recipe. Try again or change your ingredients.');
 }
 function cleanAI(v){
  const str=(x,n=220)=>typeof x==='string'&&x.trim()?x.trim().slice(0,n):'';
@@ -531,7 +566,7 @@ function cleanAI(v){
  if(on.size)steps.push(offStep([...on]));  // Claude forgot to turn something off: add the check
  const ings=(Array.isArray(v.ings)?v.ings:[]).slice(0,15).map(g=>{const nm=str(g&&g.name,40).toLowerCase();if(!nm)return null;const id=catScan(norm(nm)).add[0]||nm;const q=str(g.qty,40);return[id,q,q?`${q} of ${nm}`:nm,0]}).filter(Boolean);
  const r={name:str(v.name,60),serves:Math.min(8,Math.max(1,Math.round(+v.serves)||2)),mins:Math.min(240,Math.max(5,Math.round(+v.mins)||30)),lvl:[1,2,3].includes(v.lvl)?v.lvl:1,
-  icon:ICON[v.icon]?v.icon:'pot',kw:[],ings,safety:(Array.isArray(v.safety)?v.safety:[]).map(x=>str(x)).filter(Boolean).slice(0,3),steps,ai:true};
+  icon:Object.hasOwn(ICON,v.icon)?v.icon:'pot',kw:[norm(v.name).trim()],ings,safety:(Array.isArray(v.safety)?v.safety:[]).map(x=>str(x)).filter(Boolean).slice(0,3),steps,ai:true};
  if(!r.safety.length)r.safety=['Use oven gloves for hot pans and dishes.'];
  r.used=[...new Set(steps.filter(x=>x.on).map(x=>x.on))];
  return r;
@@ -580,6 +615,11 @@ function dispatch(it){
  if(i==='qty'&&S.recipe){const g=R().ings.find(x=>x[0]===it.ing);say(g?`You need ${g[2]}.`:it.ing?`This recipe does not use ${NAME(it.ing).toLowerCase()}.`:'Which ingredient? For example, say: how much oil.');return}
  if(i==='heatinfo'&&S.recipe){const st=S.state==='step'&&ST();say(st?(st.heat||'This step does not use the stove.'):R().safety[0]);return}
  if(i==='pause'&&['step','recap'].includes(S.state))return doPause();
+ if(S.busy){
+  if(i==='cancelai'){cancelRecipe();return say('Okay, cancelled.')}
+  if(!['restart','changeings','changetime','prev','pick'].includes(i))return say('I’m still finding a recipe.');
+  cancelRecipe();
+ }
  if(i==='airecipe'&&['pantry','suggest','preview'].includes(S.state))return askAIRecipe();
  if(i==='restart'&&!['welcome','done','restart'].includes(S.state))return askRestart(it.how);
  const f=FLOW[S.state];
@@ -595,9 +635,10 @@ function addIngs(it){
  if(it.add.length)txt+=`${join(it.add.map(x=>NAME(x).toLowerCase()))}. `;
  if(it.rem.length)txt+=`Okay, no ${join(it.rem.map(x=>NAME(x).toLowerCase()))}. `;
  const oth=(it.other||[]).filter(x=>!(S.other||[]).includes(x)),othNo=it.otherNo||[];
- if(oth.length){S.other=[...(S.other||[]),...oth];txt+=`Sorry, my ingredient list is limited for now, so I don't have recipes with ${join(oth,'or')} yet. I'll leave ${them(oth)} out.${aiOK()?' Or say Ask Claude, and Claude can write a recipe with them.':''} `}
- if(othNo.length&&!it.add.length&&!it.rem.length&&!oth.length)txt+=`Okay, no ${join(othNo)}. That's fine, none of my recipes need ${them(othNo)}. `;
- txt+=S.have.length?'Anything else? Say That\'s all when you are done.':'Is there anything else? You can also tap what you have, or say Show all recipes.';
+ S.other=[...new Set([...(S.other||[]),...oth])].filter(x=>!othNo.includes(x));
+ if(oth.length)txt+=aiOK()?join(oth)+'. ':join(oth)+' are outside my built-in recipes. ';
+ if(othNo.length)txt+='Okay, no '+join(othNo)+'. ';
+ txt+=pantry().length?'Anything else? Say That\'s all when you are done.':'Is there anything else? You can also tap what you have, or say Show all recipes.';
  S.state='pantry';say(txt.charAt(0).toUpperCase()+txt.slice(1));
 }
 const FLOW={
@@ -612,8 +653,11 @@ const FLOW={
  },
  pantry(it){
   if(it.i==='ings')return addIngs(it);
-  if(it.i==='showall'){S.any=true;S.have=[];return go('time')}
-  if(['next','yes','ack'].includes(it.i)){if(!S.have.length){say((S.other||[]).length?`Sorry, my ingredient list is limited for now, so none of my recipes use ${join(S.other,'or')} yet. Tap anything else you have, or say Show all recipes.${aiOK()?' Or say Ask Claude, and Claude can write a new recipe for you.':''}`:"You haven't told me any ingredients yet. Tell me what you have, or say Show all recipes.");return}S.any=false;return go('time')}
+  if(it.i==='showall'){S.any=true;S.have=[];S.other=[];return go('time')}
+  if(['next','yes','ack'].includes(it.i)){
+   if(!S.have.length&&!(aiOK()&&S.other.length))return say('Tell me an ingredient I can use, or say Show all recipes.');
+   S.any=false;return go('time')
+  }
   if(it.i==='no'){say('Okay. Tell me what you have, or tap below.');return}
   if(it.i==='more'){say('Just tell me what is in your fridge, for example: chicken, potatoes and eggs. We assume you have oil, salt, pepper and water.');return}
   return false;
@@ -632,7 +676,10 @@ const FLOW={
   if(it.i==='pick'){S.recipe=it.r;return go('preview')}
   if(it.i==='changetime'||it.i==='prev')return go('time');
   if(it.i==='changeings')return go('pantry');
-  if(it.i==='yes'||it.i==='next'){say(`Which one: ${join(S.sugg.map(id=>RECIPES[id].name))}?`);return}
+  if(it.i==='yes'||it.i==='next'){
+   if(!S.sugg.length)return say(S.busy?'I’m still looking.':'Try changing the ingredients or time.');
+   if(S.sugg.length===1){S.recipe=S.sugg[0];return go('preview')}
+   say(`Which one: ${join(S.sugg.map(id=>recipeById(id).name))}?`);return}
   return false;
  },
  preview(it){
@@ -786,19 +833,30 @@ function rank(){
   const fits=r.mins<=S.mins,lv=r.lvl<=S.lvl;
   return{id,miss,hit,fits,lv,score:(fits?0:100)+(lv?0:60)+miss.length*25-hit*4+Math.abs(r.lvl-S.lvl)*15+r.mins/100};
  }).sort((a,b)=>a.score-b.score);
- const good=all.filter(x=>S.any||x.hit>0);
- return(good.length?good:all).slice(0,3);
+ if(S.any)return all.slice(0,3);
+ const good=all.filter(x=>!x.miss.length&&x.fits&&x.lv);
+ if(S.ai)good.unshift({id:'ai',miss:[],fits:true,lv:true});
+ return good.slice(0,3);
+}
+function showIdeas(failed=false){
+ const top=rank();S.sugg=top.map(x=>x.id);
+ const intro=failed?'I couldn’t get an AI match. ':'';
+ if(!top.length)return say(intro+'No matching recipe yet. Try changing the time, level or ingredients.');
+ const desc=top.map(x=>{const r=recipeById(x.id);return r.name+', '+r.mins+' minutes'+(r.ai?', AI recipe, not reviewed':'')});
+ say(intro+desc.join('; ')+(top.length===1?'. Say yes to preview it.':'. Which would you like?'));
 }
 function go(state){
+ cancelRecipe();
+ if(['pantry','time','level'].includes(state)){S.ai=null;S.recipe=null;S.sugg=[]}
+ if(state==='pantry'){S.any=false;S.mins=null;S.lvl=null}
  S.state=state;S.helpShown=false;const r=R();
- if(state==='pantry')say(S.have.length?`You have ${join(S.have.map(x=>NAME(x).toLowerCase()))}. Anything else? Say That's all when you are done.`:"Great! What do you have in the kitchen? Tell me, or tap what you have.");
+ if(state==='pantry')say(pantry().length?`You have ${join(pantry())}. Anything else? Say That's all when you are done.`:"Great! What do you have in the kitchen? Tell me, or tap what you have.");
  else if(state==='time')say(`${S.any?'Okay, I will show you everything. ':'Thank you. '}How much time do you have for cooking?`);
  else if(state==='level')say(`${S.mins>=999?'No rush':`${S.mins>=60?(S.mins/60===1?'An hour':S.mins/60+' hours'):S.mins+' minutes'}`}. And should it be easy, medium or hard?`);
  else if(state==='suggest'){
-  const top=rank();S.sugg=top.map(x=>x.id);
-  const fit=top.filter(x=>x.fits).length;
-  const desc=top.map(x=>{const rr=RECIPES[x.id];return `${rr.name}, ${rr.mins} minutes${x.miss.length?`, but you need ${join(x.miss.map(m=>NAME(m).toLowerCase()))}`:''}`});
-  say(`${fit?`Here ${top.length>1?'are '+top.length+' ideas':'is one idea'}`:`Nothing fits in ${S.mins} minutes. Here are the quickest`}: ${desc.join('; ')}. Which would you like?`);
+  S.sugg=rank().map(x=>x.id);
+  if(!S.any&&aiOK()&&!S.ai)return askAIRecipe(true);
+  showIdeas();
  }
  else if(state==='preview'){const miss=r.ings.filter(g=>!g[3]&&CAT[g[0]]&&!S.any&&!S.have.includes(g[0]));say(`${r.ai?'Please note: '+AI_WARN+' ':''}${r.name}. Serves ${r.serves}, about ${r.mins} minutes, ${LV[r.lvl].toLowerCase()}. ${miss.length?`You will also need ${join(miss.map(g=>g[2]))}. `:''}${r.safety[0]} Say Ready when you want to start.`)}
  else if(state==='recap'){
@@ -838,10 +896,11 @@ function choices(){
  const s=S.state,st=ST();
  if(S.pending)return[{l:'Yes',it:{i:'yes'},p:1},{l:'No',it:{i:'no'}}];
  if(s==='welcome')return S.canResume?[{l:'Resume where I was',it:{i:'resume'},p:1},{l:'Start something new',it:{i:'start'}}]:[{l:'Start cooking',it:{i:'start'},p:1}];
- if(s==='pantry')return[{l:'Show all recipes',it:{i:'showall'}},...(aiOK()&&(S.have.length||(S.other||[]).length)?[{l:'Ask Claude for a recipe',d:'Written by AI, not reviewed',it:{i:'airecipe'}}]:[]),{l:"That's all",it:{i:'next'},p:1}];
+ if(S.busy&&s!=='suggest')return[{l:'Cancel',it:{i:'cancelai'}}];
+ if(s==='pantry')return[{l:'Show all recipes',it:{i:'showall'}},...(aiOK()&&(S.have.length||(S.other||[]).length)?[{l:'Try AI recipe',d:'Written by AI, not reviewed',it:{i:'airecipe'}}]:[]),{l:"That's all",it:{i:'next'},p:1}];
  if(s==='time')return[[15,'15 min'],[30,'30 min'],[45,'45 min'],[999,'An hour or more']].map(([m,l])=>({l,it:{i:'time',m:m===999?60:m}}));
  if(s==='level')return[[1,'Easy','Few steps'],[2,'Medium','Some timing'],[3,'Hard','Two things at once']].map(([l,n,d])=>({l:n,d,it:{i:'level',l}}));
- if(s==='suggest')return[{l:'Change time or level',it:{i:'changetime'}},{l:'Change ingredients',it:{i:'changeings'}},...(aiOK()?[{l:'Ask Claude for a recipe',d:'Written by AI, not reviewed',it:{i:'airecipe'}}]:[])];
+ if(s==='suggest')return[{l:'Change time or level',it:{i:'changetime'}},{l:'Change ingredients',it:{i:'changeings'}},...(aiOK()&&!S.any&&!S.busy?[{l:'Try AI recipe',d:'Written by AI, not reviewed',it:{i:'airecipe'}}]:[])];
  if(s==='preview')return[{l:'Other ideas',it:{i:'prev'}},{l:"I'm ready",it:{i:'next'},p:1}];
  if(s==='step'){
   if(S.phase==='pre')return[{l:'Previous',it:{i:'prev'}},{l:'How can I tell?',it:{i:'more'}},{l:'Not yet',it:{i:'no'}},{l:'Yes, it’s ready',it:{i:'yes'},p:1}];
@@ -875,10 +934,10 @@ function render(){
  $('restartBtn').hidden=['welcome','done','restart'].includes(s)||!!S.busy;
  let h='';
  if(s==='welcome')h=`<div class="kick">Hello</div><div class="big">${S.canResume?`You were cooking ${esc(r.name.toLowerCase())}. Shall we carry on?`:'Shall we start cooking?'}</div><div class="more">Say “Hey Cheffy, I'd like to cook today”, or tell me what's in your fridge. Say <b>Pause</b> at any time.</div>`;
- else if(s==='pantry')h=`<div class="kick">Ingredients</div><div class="big">What do you have in the kitchen?</div><div class="cat">${Object.keys(CAT).map(id=>`<button data-cat="${id}" aria-pressed="${S.have.includes(id)}">${esc(CAT[id][0])}</button>`).join('')}</div>${(S.other||[]).length?`<div class="tip">Sorry, my ingredient list is limited for now. Not in my recipes yet: ${esc(join(S.other))}</div>`:''}<div class="tip">We assume you have oil, salt, pepper and water.</div>`;
- else if(s==='time')h=`<div class="kick">Time</div><div class="big">How much time do you have?</div>${S.have.length?`<div class="tip">You have: ${esc(join(S.have.map(NAME)))}</div>`:''}`;
+ else if(s==='pantry')h=`<div class="kick">Ingredients</div><div class="big">What do you have in the kitchen?</div><div class="cat">${Object.keys(CAT).map(id=>`<button data-cat="${id}" aria-pressed="${S.have.includes(id)}">${esc(CAT[id][0])}</button>`).join('')}</div>${(S.other||[]).length?`<div class="tip">${aiOK()?'Also available':'Outside built-in recipes'}: ${esc(join(S.other))}</div>`:''}<div class="tip">We assume you have oil, salt, pepper and water.</div>`;
+ else if(s==='time')h=`<div class="kick">Time</div><div class="big">How much time do you have?</div>${pantry().length?`<div class="tip">You have: ${esc(join(pantry()))}</div>`:''}`;
  else if(s==='level')h=`<div class="kick">Difficulty</div><div class="big">Easy, medium or hard?</div><div class="tip">Time: ${S.mins>=999?'no rush':S.mins+' minutes'}</div>`;
- else if(s==='suggest'){const top=rank();h=`<div class="kick">Recipe ideas · ${S.mins>=999?'any time':'up to '+S.mins+' min'} · ${LV[S.lvl]}</div><div class="big">Which would you like?</div><div class="rcp">${top.map((x,n)=>{const rr=RECIPES[x.id];return `<button data-pick="${x.id}">${ICON[rr.icon]}<b>${n+1}. ${esc(rr.name)}</b><span>${rr.mins} min · ${LV[rr.lvl]} · serves ${rr.serves}</span>${x.miss.length?`<em class="m">Missing: ${esc(join(x.miss.map(NAME)))}</em>`:`<em>${S.any?'All recipes':'You have the main ingredients'}</em>`}${!x.fits?`<em class="m">Longer than your time</em>`:''}</button>`}).join('')}</div>`}
+ else if(s==='suggest'){const top=rank();h=`<div class="kick">Recipe ideas · ${S.mins>=999?'any time':'up to '+S.mins+' min'} · ${LV[S.lvl]}</div><div class="big">${S.busy?'Finding a recipe…':!top.length?'No matching recipe yet':top.length===1?'Would you like to try this?':'Which would you like?'}</div><div class="rcp">${top.map((x,n)=>{const rr=recipeById(x.id);return `<button data-pick="${x.id}">${ICON[rr.icon]}<b>${n+1}. ${esc(rr.name)}</b><span>${rr.mins} min · ${LV[rr.lvl]} · serves ${rr.serves}</span>${x.miss.length?`<em class="m">Missing: ${esc(join(x.miss.map(NAME)))}</em>`:`<em>${rr.ai?'AI recipe · Not reviewed':S.any?'All recipes':'You have the ingredients'}</em>`}${!x.fits?`<em class="m">Longer than your time</em>`:''}</button>`}).join('')}</div>`}
  else if(s==='preview')h=`<div class="kick">Recipe preview${r.ai?' · Written by AI':''}</div><div class="big">${esc(r.name)}</div>${r.ai?`<div class="aiw"><b>⚠ Not reviewed.</b> ${esc(AI_WARN.replace(/^This recipe/,'This recipe'))}</div>`:''}<div class="pv"><div>Serves<b>${r.serves}</b></div><div>Time<b>${r.mins} min</b></div><div>Level<b>${LV[r.lvl]}</b></div><div>Steps<b>${r.steps.length}</b></div></div><ul class="ings">${r.ings.map(g=>{const m=!g[3]&&CAT[g[0]]&&!S.any&&!S.have.includes(g[0]);return `<li><span class="q">${esc(g[1])}</span><span>${esc(NAME(g[0]))}</span><span class="st ${m?'m':''}">${m?'Need to get':g[3]?'Optional':S.have.includes(g[0])?'✓ You have':''}</span></li>`}).join('')}</ul>${r.safety.map(x=>`<div class="note">${esc(x)}</div>`).join('')}`;
  else if(s==='step'){
   const kick=`${r.ai?'AI recipe, not reviewed · ':''}Step ${S.step+1} of ${r.steps.length}${st.heat?` · ${esc(st.heat)}`:''}`;
@@ -911,8 +970,9 @@ function render(){
  $('tSize').innerHTML=`<span>Text size</span> <b>${prefs.size>1?'Extra large':'Large'}</b>`;
  $('tSpeed').innerHTML=`<span>Timers</span> <b>${prefs.speed>1?'20× faster':'Real time'}</b>`;
  $('tLLM').innerHTML=`<span>Claude intent check</span> <b>${!sample?'Unavailable':prefs.llm?'On':'Off'}</b>`;
- $('tAI').innerHTML=`<span>AI recipes</span> <b>${!sample?'claude.ai only':prefs.ai?'On':'Off'}</b>`;
- $('aiNote').hidden=!!sample;
+ $('tAI').innerHTML=`<span>AI recipes</span> <b>${!online&&!sample?'Offline':prefs.ai?'On':'Off'}</b>`;
+ $('aiNote').hidden=online||!!sample;
+ $('tLLM').hidden=!sample;
  $('tHands').innerHTML=`<span>Hands-free listening</span> <b>${!dict?'Unavailable':prefs.hands?'On':'Off'}</b>`;
  micLabel();
  drawTimers();
@@ -922,7 +982,7 @@ function render(){
 function tries(){
  const s=S.state;
  if(s==='step')return({pre:["Yes, it's hot",'Not yet','How can I tell?'],ask:["Yes, it's in",'Not yet','I don\'t need a timer'],off:["I've turned it off",'Not yet']}[S.phase]||['Next','Say that again','How do I do that?','How long is left?','Hang on, someone is at the door','How much oil?','Go back']);
- return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','I have pasta and tomatoes','I have mango and peanut butter','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:['The first one','The frittata','Something quicker','Ask Claude for a recipe'],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],restart:S.rs&&S.rs.ph==='off'?["I've turned it off",'Not yet','Keep cooking']:['Start from the beginning','Another recipe','Never mind, keep cooking'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
+ return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','I have pasta and tomatoes','I have mango and peanut butter','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:[...(S.sugg.length?['The first one']:[]),'Something quicker','Change ingredients',...(aiOK()&&!S.any?['Try AI recipe']:[])],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],restart:S.rs&&S.rs.ph==='off'?["I've turned it off",'Not yet','Keep cooking']:['Start from the beginning','Another recipe','Never mind, keep cooking'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
 }
 function drawTimers(){
  $('timers').innerHTML=S.timers.map(t=>`<div class="tm ${t.running?'':'done'}">${esc(t.n)} timer <b>${t.running?fmt(left(t)):'Done'}</b>${t.running&&t.flip&&!t.flipDone?`<small>reminder at ${t.flip.at}:00</small>`:''}</div>`).join('');
@@ -937,7 +997,7 @@ function renderLog(){
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.c!==undefined){const c=choices()[+b.dataset.c];if(c){stopSpeak();handle(c.l,'touch',c.it)}}
- else if(b.dataset.pick){stopSpeak();handle(RECIPES[b.dataset.pick].name,'touch',{i:'pick',r:b.dataset.pick})}
+ else if(b.dataset.pick){stopSpeak();handle(recipeById(b.dataset.pick).name,'touch',{i:'pick',r:b.dataset.pick})}
  else if(b.dataset.cat){const id=b.dataset.cat,has=S.have.includes(id);stopSpeak();handle(has?`No ${NAME(id)}`:NAME(id),'touch',{i:'ings',add:has?[]:[id],rem:has?[id]:[]})}
  else if(b.dataset.try){handle(b.dataset.try,'typed')}
 });
@@ -946,13 +1006,14 @@ $('pauseBtn').onclick=()=>{stopSpeak();handle('Pause','touch',{i:'pause'})};
 $('alertOk').onclick=()=>handle('Got it','touch',{i:'ack'});
 $('sayF').onsubmit=e=>{e.preventDefault();const v=$('sayI').value;$('sayI').value='';handle(v,'typed')};
 $('interrupt').onclick=()=>{chime();handle('Hang on, someone is at the door','typed')};
-$('reset').onclick=()=>{stopSpeak();S=fresh();try{localStorage.removeItem('cheffy-session2')}catch(e){};say('Hello, I am Cheffy. Shall we start cooking?')};
+$('reset').onclick=()=>{stopSpeak();cancelRecipe();S=fresh();try{localStorage.removeItem('cheffy-session2')}catch(e){};say('Hello, I am Cheffy. Shall we start cooking?')};
 $('tVoice').onclick=()=>{prefs.voice=!prefs.voice;if(!prefs.voice)stopSpeak();render()};
 $('tTheme').onclick=()=>{prefs.dark=!prefs.dark;render()};
 $('tSize').onclick=()=>{prefs.size=prefs.size>1?1:1.25;render()};
 $('tSpeed').onclick=()=>{prefs.speed=prefs.speed>1?1:20;render()};
 $('tLLM').onclick=()=>{prefs.llm=!prefs.llm;render()};
-$('tAI').onclick=()=>{prefs.ai=!prefs.ai;render()};
+$('tAI').onclick=()=>{prefs.ai=!prefs.ai;cancelRecipe();
+ if(S.state==='suggest'){S.ai=null;S.recipe=null;go('suggest')}else render()};
 $('tHands').onclick=()=>{if(!dict)return;prefs.hands=!prefs.hands;micRetryAt=0;if(!prefs.hands&&listening)dict.stop().catch(()=>{});render()};
 $('copy').onclick=()=>{const t=S.log.map(e=>`[${e.at}] ${e.who==='u'?'User':'Cheffy'}: ${e.text}${e.meta?`  (${e.meta})`:''}`).join('\n');navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied'},()=>{$('copy').textContent='Copy blocked'});setTimeout(()=>$('copy').textContent='Copy transcript',1600)};
 $('mic').onclick=()=>{
@@ -999,6 +1060,7 @@ function useDict(d){
 }
 function noDict(){const b=browserDictation();if(b)useDict(b);else $('voiceNote').textContent='Voice input needs Chrome, Edge or the Claude app. Use the buttons or type.'}
 (async()=>{
+ checkService();
  const c=window.claude;
  if(!c||!c.use)return noDict();
  c.use('tts').then(t=>{if(t){tts=t;t.onState(({state})=>{const on=state==='speaking';$('logo').classList.toggle('talk',on);speakingUntil=on?Date.now()+60000:Date.now()})}}).catch(()=>{});

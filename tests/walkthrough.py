@@ -54,7 +54,7 @@ SCENARIOS = {
     "VOICE yes", "EXPECT step/off", "VOICE no", "EXPECT step/off", "VOICE yes", "VOICE yes",
     "EXPECT step/do", "Next", "EXPECT finish", "VOICE okay", "EXPECT finish", "VOICE yes", "EXPECT done"],
   "erik_hard_two_burners": [
-    "I have chicken, potatoes, rice, carrots and soy sauce", "That's all", "No rush", "Make it hard",
+    "I have chicken, potatoes, onion, rice, carrots and soy sauce", "That's all", "No rush", "Make it hard",
     "The stir fry", "I'm ready", "Next", "Yes", "Yes, the lid is on", "Next", "Next", "Pause",
     "I'm staying here", "I'm back", "Show me that step again", "Next", "Yes, it's hot", "Yes",
     "Next", "I don't need a timer", "Next", "EXPECT step/off", "Yes, both off", "Next", "Next",
@@ -64,7 +64,7 @@ SCENARIOS = {
     "Next", "Next", "Next", "Not yet", "Yes it is", "Yes", "FAST0.4", "Got it", "Next", "Next",
     "Yes", "FAST0", "Got it", "Next", "Yes it's off", "Next", "Yes", "EXPECT done"],
   "ai_recipe": [
-    "start", "I have pasta and tomatoes", "That's all", "EXPECT pantry", "Ask Claude for a recipe", "WAIT",
+    "start", "I have pasta and tomatoes", "That's all", "EXPECT time", "20 minutes", "Easy", "WAIT", "EXPECT suggest", "The first one", "WAIT",
     "EXPECT preview", "SHOT", "I'm ready", "EXPECT step/do", "Next", "EXPECT step/pre", "Yes", "Yes", "EXPECT step/do",
     "FAST0", "Got it", "Next", "EXPECT step/off", "Yes it's off", "Next", "Next", "Next", "EXPECT step/off",
     "Yes it's off", "Next", "EXPECT finish", "Yes, everything is off", "EXPECT done"],
@@ -105,7 +105,7 @@ SCENARIOS = {
 # timer step, so the test also checks that Cheffy adds and splits out the burner-off checks itself.
 AI_RECIPE = {
   "name": "Pasta with tomatoes", "serves": 2, "mins": 20, "lvl": 1, "icon": "pot",
-  "ings": [{"name": "pasta", "qty": "200 g"}, {"name": "tomatoes", "qty": "3"}, {"name": "cheese", "qty": "a handful"}],
+  "ings": [{"name": "pasta", "qty": "200 g"}, {"name": "tomatoes", "qty": "3"}],
   "safety": ["Drain the pasta away from you."],
   "steps": [
     {"b": "Fill a pot with water. Turn the back burner to high.", "m": "Use a big pot.", "c": "the water boils",
@@ -114,7 +114,7 @@ AI_RECIPE = {
      "t": {"n": "Pasta", "m": 10, "ask": "Is the pasta in?", "end": "Taste a piece."}, "off": ["Back burner"]},
     {"b": "Warm the chopped tomatoes in a pan on the front burner.", "m": "Medium heat.", "c": "they are soft",
      "done": "warmed the tomatoes", "heat": "Medium heat.", "on": "Front burner"},
-    {"b": "Mix the pasta and tomatoes. Add the cheese.", "m": "Stir well.", "c": "it is mixed", "done": "mixed everything"}]}
+    {"b": "Mix the pasta and tomatoes.", "m": "Stir well.", "c": "it is mixed", "done": "mixed everything"}]}
 # A recipe with no heat at all: the final stove check must still work.
 AI_SALAD = {"name": "Tomato salad", "serves": 1, "mins": 10, "lvl": 1, "icon": "pot",
   "ings": [{"name": "tomatoes", "qty": "2"}], "safety": [],
@@ -129,7 +129,7 @@ window.__voice=t=>{const r=cur;if(!r)return false;const res=[[{transcript:t}]];r
  r.onresult({results:res});cur=null;setTimeout(()=>r.onend&&r.onend(),10);return true};
 speechSynthesis.speak=u=>{setTimeout(()=>u.onstart&&u.onstart(),10);setTimeout(()=>u.onend&&u.onend(),300)};
 speechSynthesis.cancel=()=>{};})();"""
-MOCK_CLAUDE = {"ai_recipe": AI_RECIPE, "ai_recipe_no_heat": AI_SALAD, "ai_recipe_known_foods": AI_RECIPE}
+MOCK_CLAUDE = {"ai_recipe": AI_RECIPE, "ai_recipe_no_heat": AI_SALAD, "ai_recipe_known_foods": dict(AI_SALAD, name="Potato slices", ings=[{"name":"potatoes","qty":"2"}], steps=[{"b":"Wash potatoes."},{"b":"Slice potatoes."}])}
 FAKE_CLAUDE = """window.claude={use:n=>Promise.resolve(n==='sample'?{json:async()=>{await new Promise(r=>setTimeout(r,200));return %s}}:null)}"""
 
 def state(pg):
@@ -190,7 +190,8 @@ def run(name, lines, browser):
 if __name__ == "__main__":
     pick = sys.argv[1:] or list(SCENARIOS)
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        import os
+        b = p.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         results = {k: run(k, SCENARIOS[k], b) for k in SCENARIOS if any(x in k for x in pick)}
         b.close()
     print("\nSummary:", ", ".join(f"{k}: {'PASS' if v else 'FAIL'}" for k, v in results.items()))
