@@ -1,4 +1,50 @@
-# Cheffy: conversational prototype
+# Cheffy · Voice-guided cooking prototype
+
+**[Open the public Cheffy demo](https://cheffy-hti560.deluxechar64.chatgpt.site/)**
+
+Try a cooking conversation using speech, touch or text. The public demo combines browser voice controls with AI recipe suggestions from Groq. No account, installation or personal API key is required.
+
+> **Simulation only. Keep appliances off.** Timers run at 20× speed by default. Cheffy cannot sense a stove, and generated instructions may be unsafe.
+
+## Try a walkthrough
+
+Open the public demo in Chrome or Edge. For voice input, tap **Tap and speak** before each phrase and allow microphone access when prompted. Wait for Cheffy to finish speaking before replying. You can switch to buttons or type in the **Test console** and press **Send** at any time.
+
+1. Tap **Start cooking** or say “Hey Cheffy, I’d like to cook today.”
+2. Select **Potatoes**, **Rice**, **Butter** and **Dill**, or say “I have potatoes, rice, butter and dill.” Check the readback. Tap a selected ingredient again to remove it.
+3. Choose **That's all**, then **45 min** and **Medium**. With **AI recipes** on, Cheffy automatically requests a recipe. Allow a few seconds. The dish can vary between attempts.
+4. Tap a recipe or say “The first one.” Check the ingredients, time and safety notes. AI recipes are marked **Not reviewed**.
+5. Say “I’m ready” to begin. Try “Repeat,” “More help” or “Next.” When Cheffy asks whether to start a timer, answer as part of the simulation. Watch for the named timer and alert.
+6. Tap **Pause** or **Simulate doorbell (Lin)**. Answer any simulated stove question, then say “I’m back.” Choose **Review** to revisit the interrupted step before continuing.
+7. Complete the final stove check, or tap **Start over** to change recipes or begin again.
+
+## Controls and troubleshooting
+
+| What you want to do | How to do it |
+|---|---|
+| Speak without tapping each time | Turn on **Hands-free listening** in the test console. Tap the microphone to stop. Hands-free mode resets on reload. |
+| Adjust the display or sound | Use **Text size**, **Screen colours** or **Cheffy's voice**. Muting speech keeps the captions visible. |
+| Try a recipe without AI | Turn **AI recipes** off, select **Chicken**, **That's all**, **30 min** and **Easy**. Choose **Pan-fried chicken**. |
+| Recover from “No matching recipe” | Wait a minute and tap **Try AI recipe** if available. You can also change the ingredients, time or difficulty. The hosted service limits repeated requests, and an invalid AI response can produce the same message. |
+| Browse without entering ingredients | Choose **Show all recipes**. This bypasses pantry filtering and shows up to three ranked built-in suggestions. |
+| Use Cheffy if the microphone is unavailable | Check browser microphone permissions or use the touch buttons and text console. |
+
+## How recipe suggestions work
+
+Cheffy compares your pantry, available time and difficulty with six built-in recipes. It assumes oil, salt, pepper and water are available. You can also speak or type foods outside the button list.
+
+With AI enabled, Cheffy requests one additional recipe. The server sends ingredient names, time and difficulty to Groq. The browser checks the returned ingredient list, time, difficulty and step structure before showing a suggestion. If generation fails, matching built-in recipes can still appear. There is no automatic retry or recipe cache.
+
+The browser handles command matching, timers and step progression. Voice recognition may send audio to the browser’s speech provider. Session progress and preferences are stored locally. Use sample data and explain this to participants before testing.
+
+## Known limitations
+
+- Speech recognition and command matching can misinterpret negative answers. For example, “I have not turned it off” can register as confirmation.
+- Resuming after a pause or reload can skip an unfinished check. An unrelated command or a later timer can clear an alert.
+- AI instructions can contain unsafe hints, steps in the wrong order or undeclared ingredients. A successful ingredient check does not verify the cooking guidance.
+- The prototype displays 112 for emergencies in Finland.
+
+## About the project
 
 Cheffy is a voice-guided cooking assistant for independent home cooks aged 65+. This repository holds the **interactive web prototype of Cheffy's conversational flow**, used for scenario walkthroughs with our three personas (Martha: reduced vision, Erik: reduced hearing, Lin: memory lapses).
 
@@ -6,17 +52,27 @@ Cheffy is a voice-guided cooking assistant for independent home cooks aged 65+. 
 
 Group project, Tampere University. Team: Khanh Dinh, Yue (Dora) Du, Lisa Thanh Thanh Lam, Manh Nguyen, Andrea Ochoa Torres.
 
-**For simulated walkthroughs only.** Timers run at 20× speed by default. Cheffy cannot sense a stove or verify cooking instructions. See [known limitations](#known-limitations) before testing.
+### Design hypotheses it tests
 
-## Choose a demo
+| | Hypothesis | In the prototype |
+|---|---|---|
+| H1 Vision | Large step text and spoken readback support accurate timing. | Large text, "I heard: …" readback, spoken quantities |
+| H2 Hearing | Persistent visual alerts complement voice reminders. | Named on-screen timers, yellow alert banner and chime, voice-off mode |
+| H3 Memory | A step recap supports recovery after interruptions. | Last-confirmed-step recap, Review / Not sure / Continue |
+| H4 Balance | Brief, timely safety reminders protect users while keeping them in control. | No auto-advance, silence confirms nothing, explicit stove checks |
 
-| Version | What to expect |
+## Versions and hosting
+
+| Version | Intended use |
 |---|---|
-| [GitHub Pages](https://tinythu.github.io/cheffy-prototype/) or local `index.html` | Six built-in recipes, touch, typed input and browser speech where supported. Pages needs a separate backend for AI recipes. |
-| [Local combined demo](#run-the-combined-demo) | Browser speech plus AI recipes through a server-side provider key. No Claude account required. |
-| [Original Claude artifact](https://claude.ai/artifact/FqgR5VdEtDEQeYjo6UhV7d) | Separate shared version. Access, microphone and AI capabilities depend on the Claude workspace and plan. This repository does not update the artifact. |
+| [Public Cheffy demo](https://cheffy-hti560.deluxechar64.chatgpt.site/) | Use this link for presentations and user walkthroughs. ChatGPT Sites hosts the interface and the recipe endpoint together. |
+| [GitHub Pages](https://tinythu.github.io/cheffy-prototype/) or local `index.html` | Static version with built-in recipes and browser speech where supported. GitHub Pages cannot run the recipe server. |
+| [Local development](#run-locally) | Run this repository with your own provider key to test changes. |
+| [Original Claude artifact](https://claude.ai/artifact/FqgR5VdEtDEQeYjo6UhV7d) | Earlier version. Access, microphone and AI capabilities depend on the Claude workspace and plan. |
 
-## Run the combined demo
+**For maintainers:** Pushing to GitHub does not update the public ChatGPT Sites deployment. Sync changes to the separate Sites project, rebuild and publish it. The hosted version uses a Worker adapter, a server-side Groq secret, additional request limits and handling for a single recipe wrapped in a list. The local version uses Node.js.
+
+## Run locally
 
 Use Node.js 22+ and Chrome or Edge. No npm dependencies are required. From the repository root, copy the example without overwriting existing settings.
 
@@ -38,53 +94,11 @@ Start the local server and keep the terminal open.
 node --env-file=.env server.mjs
 ```
 
-Open http://localhost:8000, grant microphone access and check that **AI recipes** shows **On**. Tap **Start cooking**, choose potatoes, rice, butter and dill, then **That's all**, **45 min** and **Medium**. Tap the microphone and say “the first one” to preview a match. Say “I'm ready” to begin. Hands-free listening is optional. Timers default to 20× for demonstration.
+Open [localhost:8000](http://localhost:8000) and follow the [walkthrough](#try-a-walkthrough). Restart the server after changing settings. Keep `.env` private.
 
-The server uses the OpenAI Chat Completions format. To switch providers, replace the key and change `LLM_BASE_URL` (including the API version prefix) and `LLM_MODEL`. The provider must accept JSON object mode and `max_completion_tokens`. Restart the server after changing settings. Never put secrets in HTML, commits or frontend build variables. Opening index.html directly still supports built-in recipes and browser speech.
+The server uses the OpenAI Chat Completions format. To switch providers, replace the key and change `LLM_BASE_URL` (including the API version prefix) and `LLM_MODEL`. The provider must accept JSON object mode and `max_completion_tokens`.
 
-## Hosting from GitHub
-
-- **One deployment** — Import this repo into a Node serverless host such as Vercel with the repository root as the project root, no build command and no framework. Set the three LLM variables in the host's environment settings. The frontend calls `/api/recipe` on the same origin. Check that GET /api/recipe returns `{"enabled":true}` and run the example above. This flag checks key presence only.
-- **Keep GitHub Pages** — Deploy the API separately, set its `FRONTEND_ORIGIN` to `https://tinythu.github.io` (no path or trailing slash), and set `recipeAPI` in index.html to the deployed HTTPS endpoint including `/api/recipe`. Publish the frontend to Pages. GitHub Pages cannot run the server function. Never publish .env.
-- **Before public use** — Set provider spending limits and host-level access controls or rate limits. The endpoint is unauthenticated. Its 12 calls per minute limit is per running process. CORS does not prevent non-browser clients from using your quota.
-
-## The conversation flow
-
-1. **Start**: "Hey Cheffy, I'd like to cook today", or Cheffy opens.
-2. **Ingredients**: the user lists what they have, or Cheffy asks.
-3. **Time and difficulty**: Cheffy asks how much time the user has and whether it should be easy, medium or hard.
-4. **Recipe selection**: Cheffy suggests the best matches and the user chooses.
-5. **Walkthrough**: preheat checks, "Did you put in the chicken? OK, starting the timer for 5 minutes", flip reminders, and burner-off checks.
-6. **End**: a final double-check that the stove and oven are off.
-
-With AI enabled, foods outside the button list can be spoken or typed. Review the readback and correct mistakes before continuing. The built-in matcher requires all mandatory ingredients and respects time and difficulty. **Show all recipes** deliberately bypasses pantry filtering.
-
-During a step, **Pause** asks about the hob if Cheffy tracks an active heat source. Returning gives a **recap** of the last confirmed step.
-
-**Start over:** tap **Start over** at the top of the tablet, or say "start over" or "another recipe". Cheffy asks first: *Keep cooking*, *Choose another recipe* (keeps the ingredients) or *Start from the beginning*. If a burner or the oven is still on, Cheffy asks the user to confirm it is off before it stops the recipe.
-
-### Design hypotheses it tests
-
-| | Hypothesis | In the prototype |
-|---|---|---|
-| H1 Vision | Large step text and spoken readback support accurate timing. | Large text, "I heard: …" readback, spoken quantities |
-| H2 Hearing | Persistent visual alerts complement voice reminders. | Named on-screen timers, yellow alert banner and chime, voice-off mode |
-| H3 Memory | A step recap supports recovery after interruptions. | Last-confirmed-step recap, Review / Not sure / Continue |
-| H4 Balance | Brief, timely safety reminders protect users while keeping them in control. | No auto-advance, silence confirms nothing, explicit stove checks |
-
-## AI recipe behavior
-
-With AI enabled and a pantry selected, Cheffy requests one new recipe after difficulty selection and offers it alongside matching built-in recipes. The model receives ingredient names, time and difficulty. Browser speech recognition handles microphone audio separately. Voice commands, step transitions, timers and confirmations stay in the browser. The original Claude artifact adapter remains optional.
-
-Cheffy checks the returned ingredient list against the pantry plus oil, salt, pepper and water. It checks time and level, limits timers and adds missing heat-off checks. It cannot certify free-text instructions, quantities, temperatures or food safety. AI recipes carry a visible and spoken warning. Review them before use. If generation fails, built-in matches remain available. Try AI again or adjust the pantry.
-
-## Known limitations
-
-- **Speech and safety.** The local parser can mistake “I have not turned it off” for confirmation. “Okay” can advance a preheat check. Resuming after a pause or reload can skip an unfinished check. The stove indicator reflects software state only.
-- **Generated instructions.** Even a matching ingredient list can accompany unsafe hints, steps in the wrong order or undeclared ingredients in the text. Use fictional scenarios and keep appliances off.
-- **Alerts.** An unrelated command can clear a timer banner. A later timer can replace an earlier alert.
-- **No matching recipe.** A provider error, unexpected JSON shape or failed ingredient, time or difficulty check can produce the same message. There is no automatic retry or recipe cache. Try **Try AI recipe** again. For a fallback without AI, choose chicken, 30 minutes and Easy.
-- **Privacy.** Browser speech recognition may send audio to an external service. The recipe endpoint sends the pantry, time and difficulty to the configured model provider. The browser stores session progress and preferences locally. Use sample data and explain this to participants.
+The frontend calls `/api/recipe` on the same origin. A GET response of `{"enabled":true}` confirms that a key is configured. Run the walkthrough to verify generation. For separate hosting, set `FRONTEND_ORIGIN` on the server to the exact frontend origin and set `recipeAPI` in `index.html` to the HTTPS endpoint. Keep provider keys server-side. The endpoint is unauthenticated, so apply spending limits and rate controls before exposing a new deployment.
 
 ## Repository layout
 
@@ -108,10 +122,3 @@ python3 tests/recipe_service.py       # requires Node.js
 ```
 
 The walkthroughs cover the three personas, voice commands, restart, pantry handling and the optional Claude adapter. The service test runs a real local Node server against a mock provider and checks ingredient rejection and spoken selection. Both suites simulate microphone input and require no live API key. They do not measure real speech accuracy or validate the safety of generated recipes.
-
-## Voice controls
-
-- **Tap and speak** starts listening for one utterance. Allow microphone access when prompted. Use localhost or HTTPS for the browser demo.
-- **Hands-free listening** is optional and resets to off on reload. It restarts the mic between spoken responses. Tap the mic to stop.
-- **Touch and text** remain available if speech is unsupported. Browser voices vary by device. The test console also supports muted speech, dark mode and larger text.
-- The prototype displays 112 for emergencies in Finland.
