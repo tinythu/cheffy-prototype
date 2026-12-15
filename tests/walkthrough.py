@@ -38,6 +38,10 @@ SCENARIOS = {
     "start", "Just show me everything", "45 minutes", "Medium is fine", "SHOT", "2", "I'm ready",
     "Next", "Next", "Next", "Not yet", "Yes it is", "Yes", "FAST0.4", "Got it", "Next", "Next",
     "Yes", "FAST0", "Got it", "Next", "Yes it's off", "Next", "Yes", "EXPECT done"],
+  "unknown_ingredients": [
+    "start", "I have beef and broccoli", "EXPECT pantry", "That's all", "EXPECT pantry",
+    "I have pasta, tomatoes and chicken", "No garlic", "SHOT", "That's all", "EXPECT time",
+    "No rush", "Something easy", "EXPECT suggest"],
 }
 
 def state(pg):

@@ -190,6 +190,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--soft)}
 /* ---------- data ---------- */
 const CAT={chicken:['Chicken',['chicken']],potato:['Potatoes',['potato','potatoe']],onion:['Onion',['onion']],egg:['Eggs',['egg']],salmon:['Salmon',['salmon','fish']],rice:['Rice',['rice']],carrot:['Carrots',['carrot']],soy:['Soy sauce',['soy']],bread:['Bread',['bread','toast']],butter:['Butter',['butter']],milk:['Milk',['milk']],cream:['Cream',['cream']],cheese:['Cheese',['cheese']],dill:['Dill',['dill']],stock:['Stock cube',['stock','cube','bouillon']],paprika:['Paprika',['paprika']],lemon:['Lemon',['lemon']]};
 const STAPLE={oil:['Oil',['oil']],salt:['Salt and pepper',['salt','pepper']],water:['Water',['water']]};
+// Foods Cheffy recognises but has no recipes for yet: named back to the user instead of "I didn't catch that".
+const OTHER=['beef','steak','mince','pork','bacon','ham','sausage','lamb','turkey','duck','tuna','cod','prawn','shrimp','tofu','bean','lentil','chickpea','pasta','spaghetti','noodle','couscous','quinoa','oat','flour','tortilla','tomato','broccoli','cauliflower','cabbage','spinach','lettuce','cucumber','courgette','zucchini','mushroom','garlic','ginger','leek','celery','pea','corn','sweetcorn','aubergine','eggplant','avocado','apple','banana','orange','berries','strawberries','blueberries','lime','yoghurt','yogurt','herring','beetroot','kale','parsley','basil','chilli','chili','honey','sugar','jam','sour cream','cottage cheese','rye bread'];
 const NAME=id=>(CAT[id]||STAPLE[id])[0];
 const LV=['','Easy','Medium','Hard'];
 const RECIPES={
@@ -266,8 +268,8 @@ const RAIL=[['welcome','Start'],['pantry','Ingredients'],['time level','Time & l
 /* ---------- state ---------- */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const join=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-const fresh=()=>({state:'welcome',phase:'do',have:[],any:false,mins:null,lvl:null,sugg:[],recipe:null,step:0,lastConfirmed:-1,preOk:[],heat:[],pausedOff:[],timers:[],help:0,pending:null,alert:null,lastSafety:null,helpShown:false,canResume:false,heard:'',caption:'',log:[]});
+const join=(a,c='and')=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+` ${c} `+a[a.length-1];
+const fresh=()=>({state:'welcome',phase:'do',have:[],other:[],any:false,mins:null,lvl:null,sugg:[],recipe:null,step:0,lastConfirmed:-1,preOk:[],heat:[],pausedOff:[],timers:[],help:0,pending:null,alert:null,lastSafety:null,helpShown:false,canResume:false,heard:'',caption:'',log:[]});
 const prefs={voice:true,size:1,speed:20,llm:true};
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem('cheffy-session2')||'null');if(s&&s.recipe&&RECIPES[s.recipe]&&['step','safety','paused','recap'].includes(s.state)){S={...fresh(),...s,state:'welcome',canResume:true,pending:null,alert:null}}}catch(e){}
@@ -292,13 +294,23 @@ function chime(){try{actx=actx||new AudioContext();const t=actx.currentTime;[880
 /* ---------- understanding ---------- */
 const NEG=new Set(['no','not',"don't",'dont','without','remove','except',"haven't",'havent','out','ran','none','never']);
 function catScan(t){
- const w=t.trim().split(' '),add=[],rem=[];
- for(const id of Object.keys(CAT)){
-  const ix=w.findIndex(x=>CAT[id][1].some(k=>x.startsWith(k)));
+ const w=t.trim().split(' '),add=[],rem=[],other=[],otherNo=[],used=new Set();
+ const neg=ix=>w.slice(Math.max(0,ix-3),ix).some(x=>NEG.has(x));
+ // foods without recipes first (longest first), so "sour cream" is not read as cream
+ for(const f of [...OTHER].sort((a,b)=>b.length-a.length)){
+  const fw=f.split(' '),last=fw.length-1;
+  const ix=w.findIndex((_,i)=>fw.every((y,j)=>!used.has(i+j)&&(j<last?w[i+j]===y:[y,y+'s',y+'es'].includes(w[i+j]))));
   if(ix<0)continue;
-  (w.slice(Math.max(0,ix-3),ix).some(x=>NEG.has(x))?rem:add).push(id);
+  fw.forEach((_,j)=>used.add(ix+j));
+  (neg(ix)?otherNo:other).push([ix,w.slice(ix,ix+fw.length).join(' ')]);
  }
- return{add,rem};
+ const said=a=>a.sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+ for(const id of Object.keys(CAT)){
+  const ix=w.findIndex((x,i)=>!used.has(i)&&CAT[id][1].some(k=>x.startsWith(k)));
+  if(ix<0)continue;
+  (neg(ix)?rem:add).push(id);
+ }
+ return{add,rem,other:said(other),otherNo:said(otherNo)};
 }
 function ingId(t){const all={...CAT,...STAPLE};return Object.keys(all).find(id=>all[id][1].some(k=>t.includes(k)))||null}
 const NUM={five:5,ten:10,fifteen:15,twenty:20,'twenty five':25,thirty:30,forty:40,'forty five':45,fifty:50,sixty:60,ninety:90};
@@ -332,7 +344,7 @@ function parse(raw){
  // state-specific
  if(s==='welcome'||s==='pantry'){
   const c=catScan(t);
-  if(c.add.length||c.rem.length)return{i:'ings',...c};
+  if(c.add.length||c.rem.length||c.other.length||c.otherNo.length)return{i:'ings',...c};
   if(s==='pantry'&&h(/ (that's all|thats all|that's it|thats it|nothing else|that's everything|thats everything|done|no more|finished|next) /))return{i:'next'};
   if(h(/ (show (me )?all|show me everything|everything|anything|not sure what|surprise me|whatever) /))return{i:'showall'};
  }
@@ -371,13 +383,13 @@ The user said: ${JSON.stringify(text)}
 Choose the single best intent, or "unknown" if none fits:
 ${Object.entries(INTENTS).map(([k,v])=>`- ${k}: ${v}`).join('\n')}
 Only choose "off" if the user clearly states the heat is now off. Ingredient ids: ${Object.keys(CAT).join(', ')}.
-Reply with JSON only: {"intent": string, "have": [ingredient ids they have], "missing": [ingredient ids they lack], "minutes": number|null, "level": 1|2|3|null, "choice": 1|2|3|null}`;
+Reply with JSON only: {"intent": string, "have": [ingredient ids they have], "missing": [ingredient ids they lack], "other": [foods they have that are not in the ingredient ids, as short lowercase names], "minutes": number|null, "level": 1|2|3|null, "choice": 1|2|3|null}`;
  try{
   $('heard').textContent='Checking what you meant…';
   const v=await sample.json(prompt,{modelTier:'quick'});
   if(!v||!INTENTS[v.intent])return null;
   const it={i:v.intent,viaLLM:1},ok=a=>(Array.isArray(a)?a:[]).filter(x=>CAT[x]);
-  if(it.i==='ings'){it.add=ok(v.have);it.rem=ok(v.missing);if(!it.add.length&&!it.rem.length)return null}
+  if(it.i==='ings'){it.add=ok(v.have);it.rem=ok(v.missing);it.other=(Array.isArray(v.other)?v.other:[]).filter(x=>typeof x==='string'&&x.length<30).map(x=>x.toLowerCase()).slice(0,6);it.otherNo=[];if(!it.add.length&&!it.rem.length&&!it.other.length)return null}
   if(it.i==='time'){if(!(v.minutes>0))return null;it.m=v.minutes}
   if(it.i==='level'){if(![1,2,3].includes(v.level))return null;it.l=v.level}
   if(it.i==='pick'){it.r=S.sugg[(v.choice||0)-1];if(!it.r)return null}
@@ -426,7 +438,10 @@ function addIngs(it){
  let txt='';
  if(it.add.length)txt+=`${join(it.add.map(x=>NAME(x).toLowerCase()))}. `;
  if(it.rem.length)txt+=`Okay, no ${join(it.rem.map(x=>NAME(x).toLowerCase()))}. `;
- txt+='Anything else? Say That\'s all when you are done.';
+ const oth=(it.other||[]).filter(x=>!(S.other||[]).includes(x)),othNo=it.otherNo||[];
+ if(oth.length){S.other=[...(S.other||[]),...oth];txt+=`I don't have recipes with ${join(oth,'or')} yet, so I'll leave ${oth.length>1?'them':'it'} out. `}
+ if(othNo.length&&!it.add.length&&!it.rem.length&&!oth.length)txt+=`Okay, no ${join(othNo)}. That's fine, none of my recipes need ${othNo.length>1?'them':'it'}. `;
+ txt+=S.have.length?'Anything else? Say That\'s all when you are done.':'Is there anything else? You can also tap what you have, or say Show all recipes.';
  S.state='pantry';say(txt.charAt(0).toUpperCase()+txt.slice(1));
 }
 const FLOW={
@@ -441,7 +456,7 @@ const FLOW={
  pantry(it){
   if(it.i==='ings')return addIngs(it);
   if(it.i==='showall'){S.any=true;S.have=[];return go('time')}
-  if(['next','yes','ack'].includes(it.i)){if(!S.have.length){say("You haven't told me any ingredients yet. Tell me what you have, or say Show all recipes.");return}S.any=false;return go('time')}
+  if(['next','yes','ack'].includes(it.i)){if(!S.have.length){say((S.other||[]).length?`My recipes don't use ${join(S.other,'or')} yet. Tap anything else you have, or say Show all recipes.`:"You haven't told me any ingredients yet. Tell me what you have, or say Show all recipes.");return}S.any=false;return go('time')}
   if(it.i==='no'){say('Okay. Tell me what you have, or tap below.');return}
   if(it.i==='more'){say('Just tell me what is in your fridge, for example: chicken, potatoes and eggs. We assume you have oil, salt, pepper and water.');return}
   return false;
@@ -651,7 +666,7 @@ function render(){
  $('pauseBtn').hidden=s!=='step';
  let h='';
  if(s==='welcome')h=`<div class="kick">Hello</div><div class="big">${S.canResume?`You were cooking ${esc(r.name.toLowerCase())}. Shall we carry on?`:'Shall we start cooking?'}</div><div class="more">Say “Hey Cheffy, I'd like to cook today”, or tell me what's in your fridge. Say <b>Pause</b> at any time.</div>`;
- else if(s==='pantry')h=`<div class="kick">Ingredients</div><div class="big">What do you have in the kitchen?</div><div class="cat">${Object.keys(CAT).map(id=>`<button data-cat="${id}" aria-pressed="${S.have.includes(id)}">${esc(CAT[id][0])}</button>`).join('')}</div><div class="tip">We assume you have oil, salt, pepper and water.</div>`;
+ else if(s==='pantry')h=`<div class="kick">Ingredients</div><div class="big">What do you have in the kitchen?</div><div class="cat">${Object.keys(CAT).map(id=>`<button data-cat="${id}" aria-pressed="${S.have.includes(id)}">${esc(CAT[id][0])}</button>`).join('')}</div>${(S.other||[]).length?`<div class="tip">Not in my recipes yet: ${esc(join(S.other))}</div>`:''}<div class="tip">We assume you have oil, salt, pepper and water.</div>`;
  else if(s==='time')h=`<div class="kick">Time</div><div class="big">How much time do you have?</div>${S.have.length?`<div class="tip">You have: ${esc(join(S.have.map(NAME)))}</div>`:''}`;
  else if(s==='level')h=`<div class="kick">Difficulty</div><div class="big">Easy, medium or hard?</div><div class="tip">Time: ${S.mins>=999?'no rush':S.mins+' minutes'}</div>`;
  else if(s==='suggest'){const top=rank();h=`<div class="kick">Recipe ideas · ${S.mins>=999?'any time':'up to '+S.mins+' min'} · ${LV[S.lvl]}</div><div class="big">Which would you like?</div><div class="rcp">${top.map((x,n)=>{const rr=RECIPES[x.id];return `<button data-pick="${x.id}">${ICON[rr.icon]}<b>${n+1}. ${esc(rr.name)}</b><span>${rr.mins} min · ${LV[rr.lvl]} · serves ${rr.serves}</span>${x.miss.length?`<em class="m">Missing: ${esc(join(x.miss.map(NAME)))}</em>`:`<em>${S.any?'All recipes':'You have the main ingredients'}</em>`}${!x.fits?`<em class="m">Longer than your time</em>`:''}</button>`}).join('')}</div>`}
@@ -685,7 +700,7 @@ function render(){
 function tries(){
  const s=S.state;
  if(s==='step')return({pre:["Yes, it's hot",'Not yet','How can I tell?'],ask:["Yes, it's in",'Not yet','I don\'t need a timer'],off:["I've turned it off",'Not yet']}[S.phase]||['Next','Say that again','How do I do that?','How long is left?','Hang on, someone is at the door','How much oil?','Go back']);
- return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:['The first one','The frittata','Something quicker'],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
+ return({welcome:["Hey Cheffy, I'd like to cook today",'I have chicken and potatoes, what can I make?','Resume'],pantry:['Chicken, potatoes, an onion and eggs','No eggs actually','I have pasta and tomatoes','Just show me everything',"That's all"],time:['About half an hour','45 minutes','No rush'],level:['Something easy','Medium is fine','Make it hard'],suggest:['The first one','The frittata','Something quicker'],preview:['How much oil?','What temperature?',"I'm ready"],safety:["I've turned it off","I'm staying here",'I smell smoke','Mmm'],paused:["I'm back"],recap:["I'm not sure",'Show me that step again','Carry on'],finish:['Yes, everything is off','Not yet'],done:['Cook something else']}[s]||[]);
 }
 function drawTimers(){
  $('timers').innerHTML=S.timers.map(t=>`<div class="tm ${t.running?'':'done'}">${esc(t.n)} timer <b>${t.running?fmt(left(t)):'Done'}</b>${t.running&&t.flip&&!t.flipDone?`<small>reminder at ${t.flip.at}:00</small>`:''}</div>`).join('');
