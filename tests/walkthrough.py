@@ -8,8 +8,10 @@ Each line in a scenario is something the user types. Special lines:
   FAST<f>   move running timers forward (FAST0.4 keeps 40% of remaining time, FAST0 finishes them)
   SHOT      save a screenshot to tests/shots/
   EXPECT <state>   fail if the session is not in that state (e.g. EXPECT done, EXPECT step/ask)
+  WAIT      give an async reply (the fake Claude) time to arrive
+Scenarios listed in MOCK_CLAUDE run with a fake claude.ai `sample` capability that returns AI_RECIPE.
 """
-import sys, pathlib
+import sys, json, pathlib
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -38,11 +40,33 @@ SCENARIOS = {
     "start", "Just show me everything", "45 minutes", "Medium is fine", "SHOT", "2", "I'm ready",
     "Next", "Next", "Next", "Not yet", "Yes it is", "Yes", "FAST0.4", "Got it", "Next", "Next",
     "Yes", "FAST0", "Got it", "Next", "Yes it's off", "Next", "Yes", "EXPECT done"],
+  "ai_recipe": [
+    "start", "I have pasta and tomatoes", "That's all", "EXPECT pantry", "Ask Claude for a recipe", "WAIT",
+    "EXPECT preview", "SHOT", "I'm ready", "EXPECT step/do", "Next", "EXPECT step/pre", "Yes", "Yes", "EXPECT step/do",
+    "FAST0", "Got it", "Next", "EXPECT step/off", "Yes it's off", "Next", "Next", "Next", "EXPECT step/off",
+    "Yes it's off", "Next", "EXPECT finish", "Yes, everything is off", "EXPECT done"],
   "unknown_ingredients": [
     "start", "I have beef and broccoli", "EXPECT pantry", "That's all", "EXPECT pantry",
     "I have pasta, tomatoes and chicken", "No garlic", "SHOT", "That's all", "EXPECT time",
     "No rush", "Something easy", "EXPECT suggest"],
 }
+
+# A recipe as Claude might return it. It leaves the front burner on and puts a burner-off inside a
+# timer step, so the test also checks that Cheffy adds and splits out the burner-off checks itself.
+AI_RECIPE = {
+  "name": "Pasta with tomatoes", "serves": 2, "mins": 20, "lvl": 1, "icon": "pot",
+  "ings": [{"name": "pasta", "qty": "200 g"}, {"name": "tomatoes", "qty": "3"}, {"name": "cheese", "qty": "a handful"}],
+  "safety": ["Drain the pasta away from you."],
+  "steps": [
+    {"b": "Fill a pot with water. Turn the back burner to high.", "m": "Use a big pot.", "c": "the water boils",
+     "done": "put the water on", "heat": "High heat.", "on": "Back burner"},
+    {"b": "Put in the pasta.", "m": "Stir once.", "c": "the pasta is soft", "done": "cooked the pasta", "pre": "Is the water boiling?",
+     "t": {"n": "Pasta", "m": 10, "ask": "Is the pasta in?", "end": "Taste a piece."}, "off": ["Back burner"]},
+    {"b": "Warm the chopped tomatoes in a pan on the front burner.", "m": "Medium heat.", "c": "they are soft",
+     "done": "warmed the tomatoes", "heat": "Medium heat.", "on": "Front burner"},
+    {"b": "Mix the pasta and tomatoes. Add the cheese.", "m": "Stir well.", "c": "it is mixed", "done": "mixed everything"}]}
+MOCK_CLAUDE = {"ai_recipe"}
+FAKE_CLAUDE = """window.claude={use:n=>Promise.resolve(n==='sample'?{json:async()=>{await new Promise(r=>setTimeout(r,200));return %s}}:null)}"""
 
 def state(pg):
     return pg.evaluate('(()=>{const S=__cheffy.S;return S.state+(S.state==="step"?"/"+S.phase:"")})()')
@@ -52,6 +76,8 @@ def run(name, lines, browser):
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+    if name in MOCK_CLAUDE:
+        pg.add_init_script(FAKE_CLAUDE % json.dumps(AI_RECIPE))
     pg.goto(PAGE)
     pg.evaluate("localStorage.clear()"); pg.reload()
     ok = True
@@ -63,6 +89,9 @@ def run(name, lines, browser):
             pg.wait_for_timeout(400)
             alert = pg.inner_text("#alertT").replace("\n", " / ") if pg.is_visible("#alert") else "(no alert)"
             print(f"   [timers {l}] alert: {alert}")
+        elif l == "WAIT":
+            pg.wait_for_timeout(600)
+            print(f"   [waited] {state(pg):16} | {pg.inner_text('#capt')[:110]}")
         elif l == "SHOT":
             SHOTS.mkdir(parents=True, exist_ok=True)
             p = SHOTS / f"{name}_{n}_{state(pg).replace('/', '-')}.png"

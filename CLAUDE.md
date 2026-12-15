@@ -76,9 +76,13 @@ key:{name, serves, mins, lvl /*1 easy 2 medium 3 hard*/, icon /*pot|pan|wok|oven
 ```
 Ingredient ids must exist in `CAT` or `STAPLE`. `used` (burners for the final check) is computed automatically.
 
+### AI recipes (claude.ai only)
+
+`askAIRecipe()` asks Claude (via `sample`) to write a recipe for what the user has, in the recipe format above. `cleanAI()` validates it: it keeps only known heat sources, clamps timers, moves burner-off checks into steps of their own and **adds a burner-off step for anything left on**. The result is stored in `S.ai` with `S.recipe = 'ai'` (`R()` handles both). AI recipes are marked `ai:true`; the preview shows and speaks `AI_WARN` (not reviewed), and every step screen is labelled "AI recipe, not reviewed". The offer ("Ask Claude for a recipe") appears on the Ingredients screen when the user named foods without recipes, and on Recipe ideas. It can be switched off in the console (`prefs.ai`). This is a deliberate design trade-off against "one reviewed recipe": present it as such.
+
 ## Platform notes
 
-- When published as a claude.ai artifact, the page uses these capabilities through `window.claude.use(...)`: `tts` (Cheffy's voice), `dictation` (mic → text) and `sample` (asks Claude to classify phrases the regex parser missed). **Opened locally, none of these exist**: the page falls back to browser speech synthesis, hides the mic button and skips the Claude intent check. Keep every capability call optional (`null`-safe).
+- When published as a claude.ai artifact, the page uses these capabilities through `window.claude.use(...)`: `tts` (Cheffy's voice), `dictation` (mic → text) and `sample` (asks Claude to classify phrases the regex parser missed, and writes AI recipes). **Opened locally, none of these exist**: the page falls back to browser speech synthesis, hides the mic button and skips the Claude intent check. Keep every capability call optional (`null`-safe).
 - A possible local improvement: when `dictation` is unavailable, fall back to the browser's `webkitSpeechRecognition` (works in Chrome on localhost).
 - Always insert user or recipe text with `esc()` or `textContent`, never raw `innerHTML`.
 - Timers default to 20× speed for demos (toggle in the console). The recipe minutes shown are real minutes.
