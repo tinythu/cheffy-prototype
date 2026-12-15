@@ -2,13 +2,13 @@
 
 **[Open the public Cheffy demo](https://cheffy-hti560.deluxechar64.chatgpt.site/)**
 
-Try a cooking conversation using speech, touch or text. The public demo combines browser voice controls with AI recipe suggestions from Groq. No account, installation or personal API key is required.
+Cheffy is a voice-guided cooking prototype for independent home cooks aged 65+. Use speech, touch or text to choose a recipe based on the ingredients you have and follow it one step at a time. No account, installation or personal API key is required.
 
 > **Simulation only. Keep appliances off.** Timers run at 20× speed by default. Cheffy cannot sense a stove, and generated instructions may be unsafe.
 
-## Try a walkthrough
+## Try the demo
 
-Open the public demo in Chrome or Edge. For voice input, tap **Tap and speak** before each phrase and allow microphone access when prompted. Wait for Cheffy to finish speaking before replying. You can switch to buttons or type in the **Test console** and press **Send** at any time.
+Open the link above in Chrome or Edge. For voice input, tap **Tap and speak** before each phrase and allow microphone access when prompted. Wait for Cheffy to finish speaking before replying. You can switch to buttons or type in the **Test console** and press **Send** at any time.
 
 1. Tap **Start cooking** or say “Hey Cheffy, I’d like to cook today.”
 2. Select **Potatoes**, **Rice**, **Butter** and **Dill**, or say “I have potatoes, rice, butter and dill.” Check the readback. Tap a selected ingredient again to remove it.
@@ -44,81 +44,14 @@ The browser handles command matching, timers and step progression. Voice recogni
 - AI instructions can contain unsafe hints, steps in the wrong order or undeclared ingredients. A successful ingredient check does not verify the cooking guidance.
 - The prototype displays 112 for emergencies in Finland.
 
-## About the project
+## What the demo explores
 
-Cheffy is a voice-guided cooking assistant for independent home cooks aged 65+. This repository holds the **interactive web prototype of Cheffy's conversational flow**, used for scenario walkthroughs with our three personas (Martha: reduced vision, Erik: reduced hearing, Lin: memory lapses).
+How can Cheffy support safer cooking while letting people work at their own pace? Our Tampere University team designed three scenarios to explore that question.
 
-**Design question:** How can Cheffy support safer cooking without disrupting the user's cookflow or reducing their independence?
-
-Group project, Tampere University. Team: Khanh Dinh, Yue (Dora) Du, Lisa Thanh Thanh Lam, Manh Nguyen, Andrea Ochoa Torres.
-
-### Design hypotheses it tests
-
-| | Hypothesis | In the prototype |
-|---|---|---|
-| H1 Vision | Large step text and spoken readback support accurate timing. | Large text, "I heard: …" readback, spoken quantities |
-| H2 Hearing | Persistent visual alerts complement voice reminders. | Named on-screen timers, yellow alert banner and chime, voice-off mode |
-| H3 Memory | A step recap supports recovery after interruptions. | Last-confirmed-step recap, Review / Not sure / Continue |
-| H4 Balance | Brief, timely safety reminders protect users while keeping them in control. | No auto-advance, silence confirms nothing, explicit stove checks |
-
-## Versions and hosting
-
-| Version | Intended use |
+| Scenario | What to try |
 |---|---|
-| [Public Cheffy demo](https://cheffy-hti560.deluxechar64.chatgpt.site/) | Use this link for presentations and user walkthroughs. ChatGPT Sites hosts the interface and the recipe endpoint together. |
-| [GitHub Pages](https://tinythu.github.io/cheffy-prototype/) or local `index.html` | Static version with built-in recipes and browser speech where supported. GitHub Pages cannot run the recipe server. |
-| [Local development](#run-locally) | Run this repository with your own provider key to test changes. |
-| [Original Claude artifact](https://claude.ai/artifact/FqgR5VdEtDEQeYjo6UhV7d) | Earlier version. Access, microphone and AI capabilities depend on the Claude workspace and plan. |
+| Martha has reduced vision | Set **Text size** to **Extra large**. Speak an ingredient list and listen to Cheffy’s readback. |
+| Erik has reduced hearing | Turn **Cheffy's voice** off. Follow the captions and watch for the named timer and yellow alert. |
+| Lin experiences memory lapses | Select **Simulate doorbell (Lin)** during a step. On return, listen to the recap and choose **Review**. |
 
-**For maintainers:** Pushing to GitHub does not update the public ChatGPT Sites deployment. Sync changes to the separate Sites project, rebuild and publish it. The hosted version uses a Worker adapter, a server-side Groq secret, additional request limits and handling for a single recipe wrapped in a list. The local version uses Node.js.
-
-## Run locally
-
-Use Node.js 22+ and Chrome or Edge. No npm dependencies are required. From the repository root, copy the example without overwriting existing settings.
-
-```sh
-cp -n .env.example .env
-```
-
-Create a [Groq API key](https://console.groq.com/keys). Open `.env` and fill in the first value. The example uses the configuration tested with Cheffy.
-
-```dotenv
-LLM_API_KEY=your_private_key_here
-LLM_BASE_URL=https://api.groq.com/openai/v1
-LLM_MODEL=openai/gpt-oss-120b
-```
-
-Start the local server and keep the terminal open.
-
-```sh
-node --env-file=.env server.mjs
-```
-
-Open [localhost:8000](http://localhost:8000) and follow the [walkthrough](#try-a-walkthrough). Restart the server after changing settings. Keep `.env` private.
-
-The server uses the OpenAI Chat Completions format. To switch providers, replace the key and change `LLM_BASE_URL` (including the API version prefix) and `LLM_MODEL`. The provider must accept JSON object mode and `max_completion_tokens`.
-
-The frontend calls `/api/recipe` on the same origin. A GET response of `{"enabled":true}` confirms that a key is configured. Run the walkthrough to verify generation. For separate hosting, set `FRONTEND_ORIGIN` on the server to the exact frontend origin and set `recipeAPI` in `index.html` to the HTTPS endpoint. Keep provider keys server-side. The endpoint is unauthenticated, so apply spending limits and rate controls before exposing a new deployment.
-
-## Repository layout
-
-```
-index.html              the browser interface and cooking logic (HTML + CSS + JS, no dependencies)
-CLAUDE.md               developer guide: flow, design rules, code map, recipe format
-api/recipe.mjs          server-side recipe endpoint
-server.mjs              local web server
-tests/walkthrough.py    scripted persona walkthroughs (Playwright)
-tests/recipe_service.py  full browser-to-backend test with a mock model
-```
-
-## Testing
-
-```bash
-pip install playwright && playwright install chromium
-python3 tests/walkthrough.py          # all scenarios
-python3 tests/walkthrough.py lin      # one scenario
-python3 tests/recipe_service.py       # requires Node.js
-# Set BROWSER_CHANNEL=chrome to use installed Chrome instead of bundled Chromium
-```
-
-The walkthroughs cover the three personas, voice commands, restart, pantry handling and the optional Claude adapter. The service test runs a real local Node server against a mock provider and checks ingredient rejection and spoken selection. Both suites simulate microphone input and require no live API key. They do not measure real speech accuracy or validate the safety of generated recipes.
+**Project team** — Khanh Dinh, Yue (Dora) Du, Lisa Thanh Thanh Lam, Manh Nguyen and Andrea Ochoa Torres.
