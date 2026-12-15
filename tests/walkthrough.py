@@ -79,6 +79,12 @@ SCENARIOS = {
     "EXPECT step/ask", "CLICK #restartBtn", "EXPECT restart", "Another recipe", "EXPECT restart", "SHOT",
     "Mmm", "EXPECT restart", "Not yet", "EXPECT restart", "I've turned it off", "EXPECT suggest",
     "Let's start again", "EXPECT restart", "Yes", "EXPECT pantry"],
+  # A spoken yes to the start-over burner-off question is checked once more before the recipe is cleared.
+  "restart_voice_check": [
+    "CLICK #tHands", "start", "I have chicken and potatoes", "That's all", "No rush", "Something easy", "1",
+    "I'm ready", "Next", "Next", "Yes", "EXPECT step/ask", "Another recipe", "EXPECT restart",
+    "VOICE yes", "EXPECT restart", "VOICE no", "EXPECT restart", "VOICE yes", "EXPECT restart",
+    "VOICE yes", "EXPECT suggest"],
   "restart_before_cooking": [
     "start", "I have chicken", "Start over", "EXPECT restart", "No", "EXPECT pantry",
     "That's all", "45 minutes", "Start from the beginning", "Yes", "EXPECT pantry"],
@@ -114,7 +120,7 @@ AI_SALAD = {"name": "Tomato salad", "serves": 1, "mins": 10, "lvl": 1, "icon": "
   "ings": [{"name": "tomatoes", "qty": "2"}], "safety": [],
   "steps": [{"b": "Slice the tomatoes.", "c": "they are sliced", "done": "sliced the tomatoes"},
             {"b": "Add salt and oil.", "c": "it is mixed", "done": "seasoned the salad"}]}
-VOICE = {"voice_tap_to_talk", "voice_hands_free", "voice_safety_confirm"}
+VOICE = {"voice_tap_to_talk", "voice_hands_free", "voice_safety_confirm", "restart_voice_check"}
 FAKE_SR = """(()=>{let cur=null;window.__sr={starts:0,listening:()=>!!cur};
 class F{start(){if(this.on)throw new Error('busy');this.on=1;__sr.starts++;setTimeout(()=>{cur=this;this.onstart&&this.onstart()},20)}
  stop(){if(cur===this){cur=null;setTimeout(()=>this.onend&&this.onend(),10)}}}

@@ -24,7 +24,7 @@ Everything lives in **one self-contained file: `index.html`** (HTML + CSS + vani
 
 Plus, at any point while cooking: **Pause** brings up a safety check (I turned it off / Staying here / Need help). **Coming back** gives a recap: the last confirmed step, then Review / Not sure / Continue.
 
-**Start over** (header button, or "start over" / "another recipe") works from any screen after Start. Cheffy always asks first (Keep cooking / Choose another recipe / Start from the beginning). If anything is still on, it then asks for an explicit burner-off answer before clearing the recipe and its timers. "Choose another recipe" keeps the ingredients, time and level.
+**Start over** (header button, or "start over" / "another recipe") works from any screen after Start. Cheffy always asks first (Keep cooking / Choose another recipe / Start from the beginning). If anything is still on, it then asks for an explicit burner-off answer before clearing the recipe and its timers (a spoken yes is checked once more, as for every heat-safety question). "Choose another recipe" keeps the ingredients, time and level.
 
 ## Design rules (from our research; don't break these)
 
